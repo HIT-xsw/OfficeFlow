@@ -1,0 +1,36 @@
+{
+  "format": "officeflow.pipeline",
+  "version": 1,
+  "nodes": [
+    {
+      "id": "n1",
+      "action": "officePdf",
+      "version": 1,
+      "options": {
+        "engine": "builtin"
+      }
+    },
+    {
+      "id": "n2",
+      "action": "pdfMerge",
+      "version": 1,
+      "options": {}
+    }
+  ],
+  "links": [
+    [
+      "n1",
+      "n2"
+    ]
+  ],
+  "layout": {
+    "n1": {
+      "x": 0,
+      "y": 0
+    },
+    "n2": {
+      "x": 0,
+      "y": 146
+    }
+  }
+}

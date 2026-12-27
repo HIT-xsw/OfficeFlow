@@ -90,8 +90,8 @@ for(const tool of ['resize','photo','imageWatermark']){
 }
 const invoice=text(data,'票据.xml','<Invoice><InvoiceNumber>12345678901234567890</InvoiceNumber><InvoiceDate>2026-09-20</InvoiceDate><TotalAmountWithTax>320.00</TotalAmountWithTax></Invoice>')
 const dup=p.join(data,'副本.xml');fs.copyFileSync(invoice,dup)
-const ledger=run('invoice',[invoice,dup]);assert.equal(ledger.items.length,2)
-const check=req({op:'table',path:p.join(ledger.output,'发票候选台账.xlsx')})
+const ledger=run('invoice',[invoice,dup]);assert.equal(ledger.items.filter(i=>i.source).length,2);assert.equal(ledger.items.filter(i=>i.state==='skipped').length,1)
+const check=req({op:'table',path:p.join(ledger.output,'发票台账.xlsx')})
 assert.equal(check.rows[1][0],'12345678901234567890');assert.equal(+check.rows[1][2],320)
 console.log('PASS image transforms and invoice candidate deduplication')
 if(process.argv.includes('--large')){

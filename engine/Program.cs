@@ -23,6 +23,11 @@ internal static class Program {
                     var a = request.RootElement;
                     object result = a.S("op") switch {
                         "history"=>store.List(),
+                        "events"=>store.Events(a.S("id"),a.J("after").TryNumber()),
+                        "resume"=>store.Configuration(a.S("id")),
+                        "forget"=>store.Forget(a.S("id")),
+                        "pdfPreview"=>DocumentExtras.Preview(a),
+                        "artPreview"=>Marking.Preview(a,data),
                         "previewUndo"=>store.Undo(a.S("id"),true),
                         "undo"=>store.Undo(a.S("id")),
                         "example"=>Examples.Load(data,a.S("action")),
@@ -36,6 +41,7 @@ internal static class Program {
         } catch (Exception ex) {Reply(new {ok=false,error=ex.Message});}
     }
     static void Reply(object message)=>Console.WriteLine(JsonSerializer.Serialize(message));
+    internal static int TryNumber(this JsonElement n)=>n.ValueKind==JsonValueKind.Number&&n.TryGetInt32(out var v)?v:0;
     internal static string S(this JsonElement e,string k,string fallback="") =>
         e.ValueKind==JsonValueKind.Object && e.TryGetProperty(k,out var a) && a.ValueKind==JsonValueKind.String ? a.GetString()??fallback:fallback;
     internal static JsonElement J(this JsonElement e,string k) => e.ValueKind==JsonValueKind.Object && e.TryGetProperty(k,out var x)? x:default;
@@ -52,13 +58,17 @@ internal static class Program {
     }
 }
 
-internal sealed class Journal : IDisposable {
+internal sealed partial class Journal : IDisposable {
     readonly SqliteConnection db;
     public Journal(string home) {
         db=new SqliteConnection(new SqliteConnectionStringBuilder {DataSource=Path.Combine(home,"batches.sqlite"),Pooling=false}.ToString());
         db.Open();
         Exec("""
             PRAGMA synchronous=FULL;
+            PRAGMA secure_delete=ON;
+            CREATE TABLE IF NOT EXISTS plans(id TEXT PRIMARY KEY,requestKey TEXT UNIQUE, config TEXT);
+            CREATE TABLE IF NOT EXISTS events(seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT, data TEXT);
+            CREATE INDEX IF NOT EXISTS batch_events ON events(id,seq);
             CREATE TABLE IF NOT EXISTS batch(id TEXT PRIMARY KEY, payload TEXT);
             CREATE TABLE IF NOT EXISTS write_log(id TEXT, target TEXT COLLATE NOCASE, tmp TEXT, digest TEXT, state TEXT, source TEXT, PRIMARY KEY(id,target));
             CREATE INDEX IF NOT EXISTS writes_by_path ON write_log(target);
@@ -84,6 +94,13 @@ internal sealed class Journal : IDisposable {
             string state="blocked";
             try {
                 if(File.Exists(row[1])&&!File.Exists(row[2])&&Program.Hash(row[1])==row[3]) state="written";
+                if(!File.Exists(row[1]) && File.Exists(row[2]) &&
+                    Rows("SELECT payload FROM batch WHERE id=$p0",row[0]).Any(b=>JsonNode.Parse(b[0])?["status"]?.ToString()=="running") &&
+                    Program.Hash(row[2])==row[3]){
+                    EnsureDirectory(Path.GetDirectoryName(row[1])!);
+                    File.Move(row[2],row[1],false);
+                    state="written";
+                }
             }catch(IOException){}catch(UnauthorizedAccessException){}
             Exec("UPDATE write_log SET state=$p0 WHERE id=$p1 AND target=$p2",state,row[0],row[1]);
         }
@@ -91,7 +108,7 @@ internal sealed class Journal : IDisposable {
             var j=JsonNode.Parse(x[0])!.AsObject();
             j["status"]="interrupted";
             j["summary"]="上次运行中断，已核对写入记录。请检查输出后重新运行，已完成的文件将保留。";
-            Reconcile(j);
+            Reconcile(j);Record(j["id"]!.ToString(),"interrupted");
             Save(j);
         }
     }
@@ -177,23 +194,37 @@ internal sealed class Journal : IDisposable {
         string id=Guid.NewGuid().ToString("N"),action=a.S("action");
         if(string.IsNullOrWhiteSpace(a.S("output")))throw new ArgumentException("请先选择结果文件夹。");
         var output=Path.GetFullPath(a.S("output"));
-        EnsureDirectory(output);
+        var key=a.S("requestId");
+        if(key!="" && Rows("SELECT batch.payload FROM plans JOIN batch ON batch.id=plans.id WHERE requestKey=$p0",key).FirstOrDefault() is string[] prior)
+            return JsonNode.Parse(prior[0])!;
+        if(key=="")key=id;
+        if(!Regex.IsMatch(key,"^[0-9A-Za-z_-]{1,110}$"))throw new ArgumentException("任务编号格式不正确。");
         string stage=Path.Combine(output,".officeflow-"+id);
-        EnsureDirectory(stage);
         var job=new JsonObject {["id"]=id,["action"]=action,["output"]=output,["created"]=DateTimeOffset.Now.ToString("O"),["status"]="running",["items"]=new JsonArray()};
-        Save(job);
+        job["restorable"]=true;job["requestId"]=key;job["phase"]=a.S("phase");
+        Exec("BEGIN IMMEDIATE");
+        try{Save(job);Exec("INSERT INTO plans VALUES($p0,$p1,$p2)",id,key,a.GetRawText());Record(id,"started");Exec("COMMIT");}
+        catch{Exec("ROLLBACK");throw;}
+        Progress.OnReport=(step,index,total)=>Record(id,"running",step,index,total);
         int count=0,unchanged=0;
-        bool clean=true;
+        bool clean=false;
         try{
+            EnsureDirectory(output);
+            EnsureDirectory(stage);
+            clean=true;Crash("after-plan");
             object result=action switch {
                 "notice"=>NoticeBatch.Run(a,stage,output,this),
-                "monthly" or "archive" or "compare" or "merge"=>Batches.Run(action,a,stage),
-                "rename" or "classify" or "duplicates" or "zip"=>FileTools.Run(action,a,stage),
+                "monthly" or "archive" or "compare" or "merge" or "sheetSplit" or "sheetClean" or "sheetCheck"=>Batches.Run(action,a,stage),
+                "invoice"=>Invoices.Run(action,a,stage),
+                "wordStyle" or "wordCheck" or "pptMerge" or "pptSplit" or "pptFont" or "pptImages" or "pptLong" or "pdfRotate" or "officeUpgrade"=>DocumentExtras.Run(action,a,stage),
+                "recipientMark" or "pdfWatermark" or "imageWatermark"=>Marking.Run(a,stage),
+                "rename" or "classify" or "duplicates" or "zip" or "groupZip"=>FileTools.Run(action,a,stage),
                 "pdfPpt"=>SlideExport.Run(action,a,stage),
-                "pdfMerge" or "pdfSplit" or "pdfWatermark" or "imagesPdf" or "officePdf" or "pdfPages" or "pdfCompress"=>PdfTools.Run(action,a,stage),
+                "pdfMerge" or "pdfSplit" or "imagesPdf" or "officePdf" or "pdfPages" or "pdfCompress"=>PdfTools.Run(action,a,stage),
                 "ocr" or "pdfWord" or "pdfExcel" or "pdfImages"=>Vision.Run(action,a,stage),
                 _=>Tools.Run(action,a,stage)
             };
+            Crash("after-stage");
             Progress.Report("检查输出",1,1);
             var body=JsonSerializer.SerializeToNode(result)!.AsObject();
             var items=body["items"]!.AsArray();
@@ -233,20 +264,21 @@ internal sealed class Journal : IDisposable {
                 }
                 EnsureDirectory(Path.GetDirectoryName(target)!);
                 Exec("INSERT INTO write_log VALUES($p0,$p1,$p2,$p3,'pending',$p4)",id,target,f,hash,src);
-                clean=false;File.Move(f,target,false);
+                clean=false;Crash("after-intent");File.Move(f,target,false);
                 if(Environment.GetEnvironmentVariable("OFFICEFLOW_TEST_CRASH")=="after-move"&&Environment.GetEnvironmentVariable("OFFICEFLOW_TEST_MODE")=="1")Environment.Exit(77);
                 Exec("UPDATE write_log SET state='written' WHERE id=$p0 AND target=$p1",id,target);
-                clean=true;if(!isPreview)count++;
+                Crash("after-written");clean=true;if(!isPreview)count++;
             }
             unchanged+=items.OfType<JsonObject>().Count(i=>i["cached"]?.GetValue<bool>()==true);
             job["status"]=items.OfType<JsonObject>().Any(i=>i["state"]?.ToString()=="review")?"review":"done";
             job["added"]=count;job["reused"]=unchanged;
             job["previews"]=action=="notice"?items.OfType<JsonObject>().Count(x=>x["state"]?.ToString()=="review"&&!string.IsNullOrEmpty(x["file"]?.ToString())):0;
             job["canUndo"]=Rows("SELECT target FROM write_log WHERE id=$p0 AND state='written'",id).Count>0;
-            Save(job);return job;
+            Record(id,job["status"]!.ToString());Save(job);return job;
         }catch(Exception ex){
-            job["status"]=ex is OperationCanceledException?"interrupted":"failed";job["summary"]=ex.Message;Reconcile(job);Save(job);throw;
+            job["status"]=ex is OperationCanceledException?"interrupted":"failed";job["summary"]=ex.Message;Reconcile(job);Record(id,job["status"]!.ToString());Save(job);throw;
         }finally{
+            Progress.OnReport=null;
             if(clean&&Directory.Exists(stage)){
                 try{Directory.Delete(stage,true);}catch(IOException){}catch(UnauthorizedAccessException){}
             }

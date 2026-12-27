@@ -8,7 +8,8 @@ const { createHash } = require('node:crypto')
 
 const root = path.resolve(__dirname, '..')
 const name = 'OfficeFlow-win-x64'
-const target = path.join(root, 'artifacts')
+const full=process.argv.includes('--full')
+const target = path.join(root, 'artifacts',process.env.OFFICEFLOW_RELEASE==='1'?'rc':'',full?'full':'lite')
 const dist = path.join(root, 'node_modules', 'electron', 'dist')
 const bin = path.join(root, 'bin', 'engine')
 const icon = path.join(root, 'public', 'logo.ico')
@@ -65,7 +66,7 @@ function build() {
   const csc = path.join(windows, 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe')
   const powershell = path.join(windows, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
   const setup = !process.argv.includes('--portable-only')
-  if (process.argv.slice(2).some(arg => arg !== '--portable-only')) throw Error('可选参数仅有 --portable-only。')
+  if (process.argv.slice(2).some(arg => !['--portable-only','--full'].includes(arg))) throw Error('可选参数为 --portable-only 和 --full。')
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
   if (pkg.main !== 'desktop/main.cjs') throw Error('请复核 Electron 入口。')
   const portable = path.join(target, name)
@@ -91,7 +92,7 @@ function build() {
   // A new staging folder means neither the developer's data nor UserData created
   // by a previous launch can be packed. No recursive delete of old builds.
   fs.mkdirSync(target, {recursive:true})
-  const stage = fs.mkdtempSync(path.join(target, '.officeflow-build-'))
+  const stage = fs.mkdtempSync(path.join(target, '.of-'))
   const folder = path.join(stage, name)
   const zip = path.join(stage, path.basename(archive))
   const exe = path.join(stage, path.basename(installer))
@@ -113,11 +114,31 @@ function build() {
   for (const dir of fs.readdirSync(path.join(root,'templates'),{withFileTypes:true})) {
     if (dir.isDirectory()&&['notice','archive','monthly'].includes(dir.name)) copy(path.join(root,'templates',dir.name),path.join(folder,'Templates',dir.name))
   }
+  copy(path.join(root,'templates','community'),path.join(folder,'Templates','community'))
   for(const file of ['README.md','CONTRIBUTING.md']) fs.copyFileSync(path.join(root,'templates',file),path.join(folder,'Templates',file))
   fs.copyFileSync(path.join(root, 'package.json'), path.join(app, 'package.json'), fs.constants.COPYFILE_EXCL)
   if (hasIcon && !fs.existsSync(path.join(app, 'dist', 'logo.ico'))) {
     fs.copyFileSync(icon, path.join(app, 'dist', 'logo.ico'), fs.constants.COPYFILE_EXCL)
   }
+  const {packs}=require('../desktop/components.cjs')
+  if(full){
+    const location=path.resolve(process.env.OFFICEFLOW_PACKS||path.join(root,'components','packs'))
+    const embedded=path.join(app,'packs')
+    fs.mkdirSync(embedded)
+    for(const component of Object.values(packs))for(const [name,digest] of component.files){
+      const source=path.join(location,name)
+      checkFile(source)
+      if(sha256(source)!==digest) throw Error('原始组件校验失败 '+name)
+      fs.copyFileSync(source,path.join(embedded,name),fs.constants.COPYFILE_EXCL)
+    }
+  }
+  const legal=path.join(app,'dist','licenses')
+  fs.mkdirSync(legal,{recursive:true})
+  for(const name of ['NOTICE','LICENSE','THIRD_PARTY.md','PRIVACY.md','SECURITY.md']){
+    checkFile(path.join(root,name))
+    fs.copyFileSync(path.join(root,name),path.join(legal,name))
+  }
+  fs.writeFileSync(path.join(legal,'components.json'),JSON.stringify({edition:full?'full':'lite',packs},null,2))
   fs.writeFileSync(path.join(folder, 'portable.flag'), 'OfficeFlow portable\r\n', {flag:'wx'})
   checkFile(path.join(app, 'bin', 'engine', 'OfficeFlow.Engine.exe'))
   invoke(powershell, ['-NoProfile', '-NonInteractive', '-File', path.join(__dirname,'archive.ps1'), folder, zip])

@@ -1,0 +1,668 @@
+{
+  "version": 1,
+  "maxSteps": 24,
+  "maxIterations": 1000,
+  "tools": {
+    "notice": {
+      "title": "批量通知书",
+      "input": [
+        "xlsx",
+        "csv"
+      ],
+      "multiple": false,
+      "iterative": false,
+      "first": true,
+      "output": [
+        "pdf"
+      ],
+      "variants": [
+        "pdf",
+        "docx"
+      ]
+    },
+    "archive": {
+      "title": "报名材料归档",
+      "input": [
+        "xlsx",
+        "csv"
+      ],
+      "multiple": false,
+      "iterative": false,
+      "first": true,
+      "output": [
+        "zip",
+        "xlsx"
+      ],
+      "variants": [
+        "zip",
+        "xlsx"
+      ]
+    },
+    "monthly": {
+      "title": "月报汇总",
+      "input": [
+        "xlsx",
+        "csv"
+      ],
+      "multiple": true,
+      "iterative": false,
+      "first": false,
+      "output": [
+        "xlsx"
+      ],
+      "variants": [
+        "xlsx"
+      ]
+    },
+    "merge": {
+      "title": "合并表格",
+      "input": [
+        "xlsx",
+        "csv"
+      ],
+      "multiple": true,
+      "iterative": false,
+      "first": false,
+      "output": [
+        "xlsx"
+      ],
+      "variants": [
+        "xlsx"
+      ]
+    },
+    "pdfMerge": {
+      "title": "合并 PDF",
+      "input": [
+        "pdf"
+      ],
+      "multiple": true,
+      "iterative": false,
+      "first": false,
+      "output": [
+        "pdf"
+      ],
+      "variants": [
+        "pdf"
+      ]
+    },
+    "replace": {
+      "title": "文档批量替换",
+      "input": [
+        "docx",
+        "pptx"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "*"
+      ],
+      "variants": [
+        "*"
+      ]
+    },
+    "resize": {
+      "title": "图片压缩与转换",
+      "input": [
+        "jpg",
+        "png",
+        "jpeg",
+        "bmp"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "jpg"
+      ],
+      "variants": [
+        "png"
+      ]
+    },
+    "rename": {
+      "title": "批量重命名",
+      "input": [],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "*"
+      ],
+      "variants": [
+        "*"
+      ]
+    },
+    "compare": {
+      "title": "表格比对",
+      "input": [
+        "xlsx",
+        "csv"
+      ],
+      "multiple": true,
+      "iterative": false,
+      "first": false,
+      "output": [
+        "xlsx"
+      ],
+      "variants": [
+        "xlsx"
+      ]
+    },
+    "pdfSplit": {
+      "title": "拆分 PDF",
+      "input": [
+        "pdf"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "pdf"
+      ],
+      "variants": [
+        "pdf"
+      ]
+    },
+    "ocr": {
+      "title": "提取文字 OCR",
+      "input": [
+        "pdf",
+        "png",
+        "jpg",
+        "jpeg"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "txt"
+      ],
+      "variants": [
+        "txt"
+      ]
+    },
+    "pdfWord": {
+      "title": "PDF 转 Word",
+      "input": [
+        "pdf"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "docx"
+      ],
+      "variants": [
+        "docx"
+      ]
+    },
+    "pdfExcel": {
+      "title": "PDF 转 Excel",
+      "input": [
+        "pdf"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "xlsx"
+      ],
+      "variants": [
+        "xlsx"
+      ]
+    },
+    "pdfImages": {
+      "title": "PDF 转图片",
+      "input": [
+        "pdf"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "png"
+      ],
+      "variants": [
+        "png"
+      ]
+    },
+    "pdfPpt": {
+      "title": "PDF 转 PPT",
+      "input": [
+        "pdf"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "pptx"
+      ],
+      "variants": [
+        "pptx"
+      ]
+    },
+    "pdfPages": {
+      "title": "PDF 提取与重排",
+      "input": [
+        "pdf"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "pdf"
+      ],
+      "variants": [
+        "pdf"
+      ]
+    },
+    "pdfCompress": {
+      "title": "PDF 无损压缩",
+      "input": [
+        "pdf"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "pdf"
+      ],
+      "variants": [
+        "pdf"
+      ]
+    },
+    "officePdf": {
+      "title": "Office 转 PDF",
+      "input": [
+        "docx",
+        "pptx",
+        "xlsx"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "pdf"
+      ],
+      "variants": [
+        "pdf"
+      ]
+    },
+    "pdfWatermark": {
+      "title": "PDF 加水印",
+      "input": [
+        "pdf"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "pdf"
+      ],
+      "variants": [
+        "pdf"
+      ]
+    },
+    "imagesPdf": {
+      "title": "图片合成 PDF",
+      "input": [
+        "jpg",
+        "png",
+        "jpeg"
+      ],
+      "multiple": true,
+      "iterative": false,
+      "first": false,
+      "output": [
+        "pdf"
+      ],
+      "variants": [
+        "pdf"
+      ]
+    },
+    "photo": {
+      "title": "证件照裁剪",
+      "input": [
+        "jpg",
+        "png",
+        "jpeg",
+        "bmp"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "jpg"
+      ],
+      "variants": [
+        "jpg"
+      ]
+    },
+    "imageWatermark": {
+      "title": "图片加水印",
+      "input": [
+        "jpg",
+        "png",
+        "jpeg",
+        "bmp"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "jpg"
+      ],
+      "variants": [
+        "png"
+      ]
+    },
+    "pptAssets": {
+      "title": "提取 PPT 图片",
+      "input": [
+        "pptx"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "zip"
+      ],
+      "variants": [
+        "zip"
+      ]
+    },
+    "pptText": {
+      "title": "提取 PPT 文字",
+      "input": [
+        "pptx"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "txt"
+      ],
+      "variants": [
+        "txt"
+      ]
+    },
+    "invoice": {
+      "title": "发票候选台账",
+      "input": [
+        "pdf",
+        "xml",
+        "ofd",
+        "jpg",
+        "jpeg",
+        "png",
+        "bmp"
+      ],
+      "multiple": true,
+      "iterative": false,
+      "first": false,
+      "output": [
+        "xlsx"
+      ],
+      "variants": [
+        "xlsx"
+      ]
+    },
+    "classify": {
+      "title": "按类型分类",
+      "input": [],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "*"
+      ],
+      "variants": [
+        "*"
+      ]
+    },
+    "duplicates": {
+      "title": "重复文件检查",
+      "input": [],
+      "multiple": true,
+      "iterative": false,
+      "first": false,
+      "output": [
+        "xlsx"
+      ],
+      "variants": [
+        "xlsx"
+      ]
+    },
+    "sheetSplit": {
+      "title": "拆分表格",
+      "input": [
+        "xlsx",
+        "csv"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "xlsx"
+      ],
+      "variants": [
+        "xlsx"
+      ]
+    },
+    "sheetClean": {
+      "title": "清理表格",
+      "input": [
+        "xlsx",
+        "csv"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "xlsx"
+      ],
+      "variants": [
+        "xlsx"
+      ]
+    },
+    "sheetCheck": {
+      "title": "表格查漏查重",
+      "input": [
+        "xlsx",
+        "csv"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "xlsx"
+      ],
+      "variants": [
+        "xlsx"
+      ]
+    },
+    "groupZip": {
+      "title": "分组打包",
+      "input": [],
+      "multiple": true,
+      "iterative": false,
+      "first": false,
+      "output": [
+        "zip"
+      ],
+      "variants": [
+        "zip"
+      ]
+    },
+    "wordStyle": {
+      "title": "Word 统一样式",
+      "input": [
+        "docx"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "docx"
+      ],
+      "variants": [
+        "docx"
+      ]
+    },
+    "wordCheck": {
+      "title": "Word 漏填检查",
+      "input": [
+        "docx"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [],
+      "variants": []
+    },
+    "pptMerge": {
+      "title": "合并 PPT",
+      "input": [
+        "pptx"
+      ],
+      "multiple": true,
+      "iterative": false,
+      "first": false,
+      "output": [
+        "pptx"
+      ],
+      "variants": [
+        "pptx"
+      ]
+    },
+    "pptSplit": {
+      "title": "拆分 PPT",
+      "input": [
+        "pptx"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "pptx"
+      ],
+      "variants": [
+        "pptx"
+      ]
+    },
+    "pptFont": {
+      "title": "PPT 统一字体",
+      "input": [
+        "pptx"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "pptx"
+      ],
+      "variants": [
+        "pptx"
+      ]
+    },
+    "pptImages": {
+      "title": "PPT 转图片",
+      "input": [
+        "pptx"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "png"
+      ],
+      "variants": [
+        "png"
+      ]
+    },
+    "pptLong": {
+      "title": "PPT 转长图",
+      "input": [
+        "pptx"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "png"
+      ],
+      "variants": [
+        "png"
+      ]
+    },
+    "pdfRotate": {
+      "title": "旋转 PDF",
+      "input": [
+        "pdf"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "pdf"
+      ],
+      "variants": [
+        "pdf"
+      ]
+    },
+    "officeUpgrade": {
+      "title": "旧版 Office 转换",
+      "input": [
+        "doc",
+        "xls",
+        "ppt"
+      ],
+      "multiple": true,
+      "iterative": true,
+      "first": false,
+      "output": [
+        "docx",
+        "xlsx",
+        "pptx"
+      ],
+      "variants": [
+        "docx",
+        "xlsx",
+        "pptx"
+      ]
+    },
+    "recipientMark": {
+      "title": "按人加水印",
+      "input": [
+        "pdf",
+        "jpg",
+        "jpeg",
+        "png"
+      ],
+      "multiple": false,
+      "iterative": false,
+      "first": true,
+      "output": [
+        "png",
+        "pdf"
+      ],
+      "variants": [
+        "png",
+        "pdf"
+      ]
+    },
+    "zip": {
+      "title": "文件打包",
+      "input": [],
+      "multiple": true,
+      "iterative": false,
+      "first": false,
+      "output": [
+        "zip"
+      ],
+      "variants": [
+        "zip"
+      ]
+    }
+  }
+}

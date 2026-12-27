@@ -21,7 +21,9 @@ internal sealed class Setup : Form
     private static readonly string[] Required = {
         "OfficeFlow.exe", "icudtl.dat", "resources.pak", "v8_context_snapshot.bin",
         @"locales\zh-CN.pak", AppPath + "package.json", AppPath + @"desktop\main.cjs",
-        AppPath + @"desktop\preload.cjs", EntryPage,
+        AppPath + @"desktop\preload.cjs", AppPath + @"desktop\runner.cjs", AppPath + @"desktop\tools.json",
+        AppPath + @"desktop\components.cjs", EnginePath + @"Workers\Documents\RenderPages.ps1",
+        EnginePath + @"Workers\Vision\OfflineVision.ps1", EnginePath + @"Workers\Vision\reader.cjs", EntryPage,
         EnginePath + "OfficeFlow.Engine.exe", EnginePath + "OfficeFlow.Engine.dll",
         EnginePath + "OfficeFlow.Engine.deps.json", EnginePath + "OfficeFlow.Engine.runtimeconfig.json",
         EnginePath + "hostfxr.dll", EnginePath + "hostpolicy.dll", EnginePath + "coreclr.dll",

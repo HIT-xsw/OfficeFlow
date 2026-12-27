@@ -28,8 +28,9 @@ public static class PdfTools
         string engine = Option("engine");
         if (action == "pdfWatermark" && (mark.Length is 0 or > 100 || mark.Any(char.IsControl)))
             throw new ArgumentException("请填写不超过 100 个字符的单行水印文字。");
-        if (action == "officePdf" && engine is not ("word" or "libreoffice"))
-            throw new ArgumentException("请选择 Microsoft Office 或 LibreOffice。");
+        if (action == "officePdf" && engine == "") engine = "builtin";
+        if (action == "officePdf" && engine is not ("word" or "libreoffice" or "builtin"))
+            throw new ArgumentException("请选择 Microsoft Office 或内置 LibreOffice。");
         Directory.CreateDirectory(stage);
         var items = new List<object>();
         int completed = 0, review = 0, pages = 0, unchanged = 0;
@@ -46,8 +47,10 @@ public static class PdfTools
             string current = "";
             try
             {
+                int sourceIndex = 0;
                 foreach (var file in files)
                 {
+                    Progress.Report("合并页面", ++sourceIndex, files.Length);
                     current = Path.GetFileName(file);
                     if (action == "imagesPdf") AddImage(result, file);
                     else
@@ -60,7 +63,7 @@ public static class PdfTools
                 pages = Save(result, Path.Combine(stage, name));
                 Record(name, name, $"按选择顺序合并 {files.Length} 份文件，共 {pages} 页。");
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
+            catch (Exception ex) when (ex is not (OutOfMemoryException or OperationCanceledException))
             {
                 Record(current, "", $"合并中止，未生成缺页文件。{Explain(ex)}");
             }
@@ -69,6 +72,7 @@ public static class PdfTools
         {
             for (int index = 0; index < files.Length; index++)
             {
+                Progress.Report("处理文档", index + 1, files.Length);
                 string path = files[index], original = Path.GetFileName(path);
                 string stem = Path.GetFileNameWithoutExtension(path);
                 if (stem.Length > 90) stem = stem[..(char.IsHighSurrogate(stem[89]) ? 89 : 90)];
@@ -130,6 +134,7 @@ public static class PdfTools
                         using var pdf = OpenPdf(path, PdfDocumentOpenMode.Import);
                         for (int p = 0; p < pdf.PageCount; p++)
                         {
+                            Progress.Report("拆分页面", p + 1, pdf.PageCount);
                             string name = $"{prefix}_第{p + 1:D3}页.pdf";
                             using var single = new PdfDocument();
                             single.AddPage(pdf.Pages[p]);
@@ -139,7 +144,7 @@ public static class PdfTools
                         }
                     }
                 }
-                catch (Exception ex) when (ex is not OutOfMemoryException)
+                catch (Exception ex) when (ex is not (OutOfMemoryException or OperationCanceledException))
                 {
                     Record(original, "", Explain(ex));
                 }
@@ -149,7 +154,7 @@ public static class PdfTools
         return new { items, summary = $"处理 {files.Length} 份输入，生成 {completed} 份 PDF，共 {pages} 页，{review} 项待核对。" + skipped };
     }
 
-    private static List<int> PageOrder(string selection, int count)
+    internal static List<int> PageOrder(string selection, int count)
     {
         const int limit = 10_000;
         if (string.IsNullOrWhiteSpace(selection) || selection.Length > 64_000)
@@ -193,7 +198,7 @@ public static class PdfTools
         }
     }
 
-    private static string Explain(Exception ex) => ex switch
+    internal static string Explain(Exception ex) => ex switch
     {
         InvalidDataException => ex.Message,
         FileNotFoundException => "找不到原文件，请重新选择。",
@@ -201,7 +206,7 @@ public static class PdfTools
         _ => "文件无法处理，请确认格式正确、内容完整且未加密。" + ex.Message
     };
 
-    private static PdfDocument OpenPdf(string path, PdfDocumentOpenMode mode)
+    internal static PdfDocument OpenPdf(string path, PdfDocumentOpenMode mode)
     {
         if (!Path.GetExtension(path).Equals(".pdf", StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("此操作仅接受 PDF 文件。");
@@ -211,7 +216,7 @@ public static class PdfTools
         throw new InvalidDataException("PDF 已加密或没有可用页面，请提供未加密、完整的原件。");
     }
 
-    private static int Save(PdfDocument document, string destination, long maxExclusive = long.MaxValue)
+    internal static int Save(PdfDocument document, string destination, long maxExclusive = long.MaxValue)
     {
         int expected = document.PageCount;
         string temp = destination + "." + Guid.NewGuid().ToString("N") + ".part";

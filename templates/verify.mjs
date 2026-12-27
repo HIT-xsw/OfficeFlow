@@ -3,9 +3,11 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { compile, emptyBindings, inspect, parseWorkflow, preset, titles } from '../src/flow/workflow.ts'
+import api from './source-api.mjs'
+const {compile,emptyBindings,inspect,parseWorkflow,preset,titles}=api
 
 const base = fs.realpathSync(fileURLToPath(new URL('.', import.meta.url)))
 const args = process.argv.slice(2)
@@ -58,7 +60,7 @@ function checkPreset(scene) {
 }
 
 function command(scratch, request) {
-  const engine = path.resolve(base, '../bin/engine/OfficeFlow.Engine.exe')
+  const engine = path.resolve(process.env.OFFICEFLOW_ENGINE_DIR||path.join(base,'../bin/engine'),'OfficeFlow.Engine.exe')
   const proc = spawnSync(engine,[scratch],{
     encoding:'utf8', windowsHide:true, timeout:60000,
     input:JSON.stringify(request)+'\n',
@@ -104,20 +106,28 @@ function run(scratch, scene, options) {
 
 if (args.length && !useEngine) {
   for (const file of args) {
-    assert(file.endsWith('.officeflow.json'),'请传入 .officeflow.json 文件，或单独使用 --engine')
-    const flow=read(path.resolve(file))
-    const issue=inspect(flow,emptyBindings)
-    console.log('✓',path.basename(file),titles[flow.scene],issue?'结构通过，运行前需要手填参数':'结构和参数通过')
+    assert(/\.officeflow\.(zip|json)$/i.test(file),'请传入 .officeflow.json 或 .officeflow.zip 文件，或单独使用 --engine')
+    const stat=fs.lstatSync(file)
+    assert(stat.isFile()&&stat.size<=api.MAX_PACKAGE,'请选择 256 KB 以内的普通文件')
+    const data=fs.readFileSync(file)
+    const flow=file.toLowerCase().endsWith('.zip') ? await api.openPackage(data) : api.readRecipe(data.toString('utf8'))
+    api.checkRecipe(flow)
+    const scene=flow.format==='officeflow'
+    const issue=scene?inspect(flow,emptyBindings):api.validate(flow,{})
+    console.log('✓',path.basename(file),scene?titles[flow.scene]:'多步流程',issue?'结构通过，运行前需要手填参数':'结构和参数通过')
   }
 } else {
+  const {checkCommunity}=await import('./community.mjs')
+  await checkCommunity()
   const plans = Object.keys(fixtures).map(scene=>[scene,checkPreset(scene)])
   if (useEngine) {
-    const scratch=fs.mkdtempSync(path.join(base,'.verify-'))
+    const temp=fs.realpathSync(process.env.OFFICEFLOW_TEST_DIR||os.tmpdir())
+    const scratch=fs.mkdtempSync(path.join(temp,'of-verify-'))
     try {
       for (const [scene,options] of plans) run(scratch,scene,options)
     } finally {
       const real=fs.realpathSync(scratch)
-      if(real===scratch && path.dirname(real)===base && /^\.verify-[a-z0-9]+$/i.test(path.basename(real))) {
+      if(real===scratch && path.dirname(real)===temp && /^of-verify-[a-z0-9]{6}$/i.test(path.basename(real))) {
         fs.rmSync(real,{recursive:true})
       }
     }

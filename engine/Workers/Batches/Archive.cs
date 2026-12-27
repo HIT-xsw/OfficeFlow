@@ -41,6 +41,9 @@ public static partial class Batches
         var id = sheet.Column(options, "idColumn", IdNames);
         var name = sheet.Column(options, "nameColumn", ["姓名", "名字", "申请人", "申请人姓名", "学生姓名", "Name"]);
         if (id == name) throw new InvalidDataException("编号列与姓名列不能相同。");
+        var dept = Text(options, "packBy") == "department"
+            ? sheet.Column(options, "departmentColumn", ["部门", "单位", "所属部门", "班级", "组别"]) : -1;
+        var bundles = new Dictionary<string, List<string>>(Names);
         var required = Categories;
         if (options.ValueKind == JsonValueKind.Object && options.TryGetProperty("required", out var list))
         {
@@ -66,6 +69,9 @@ public static partial class Batches
             var key = Value(row, id);
             var person = Value(row, name);
             var issues = new List<string>();
+            var unit = Value(row, dept);
+            if (dept >= 0 && (unit.Length is 0 or > 80 || Formula(unit) || unit.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0))
+                issues.Add("部门为空、为公式或不适合作为文件名");
             if (key.Length == 0) issues.Add("缺少编号");
             else if (counts[key] > 1) issues.Add("名单编号重复");
             if (person.Length == 0) issues.Add("缺少姓名");
@@ -96,6 +102,11 @@ public static partial class Batches
                 try
                 {
                     Pack(stage, output, matched);
+                    if (dept >= 0)
+                    {
+                        if (!bundles.TryGetValue(unit, out var people)) bundles[unit] = people = [];
+                        people.Add(output);
+                    }
                     items.Add(new { key = itemKey, label = person, state = "done", reason = "", file = output });
                     done++;
                 }
@@ -115,7 +126,7 @@ public static partial class Batches
                 Review(items, itemKey, person, $"名单第 {line} 行 · {reason}");
             }
             report.Add([key, person, issues.Count == 0 ? "已归档" : "待核", reason, line, output,
-                string.Join("；", matched.Select(f => Path.GetFileName(f.Path)))]);
+                string.Join("；", matched.Select(f => Path.GetFileName(f.Path))), unit]);
         }
 
         foreach (var file in files.Where(group => group.Key.Length == 0 || !counts.ContainsKey(group.Key)).SelectMany(g => g))
@@ -123,14 +134,28 @@ public static partial class Batches
             var filename = Path.GetFileName(file.Path);
             var reason = file.Error.Length == 0 ? "名单无匹配编号" : file.Error;
             Review(items, $"unassigned:{filename}", filename, reason);
-            report.Add([file.Id, file.Person, "未匹配", reason, null, "", filename]);
+            report.Add([file.Id, file.Person, "未匹配", reason, null, "", filename, ""]);
             unassigned++;
         }
 
         const string manifest = "报名核对清单.xlsx";
-        BatchWorkbook.Write(stage, manifest, ["编号", "姓名", "状态", "原因", "名单行", "归档文件", "附件来源"], report);
+        BatchWorkbook.Write(stage, manifest, ["编号", "姓名", "状态", "原因", "名单行", "归档文件", "附件来源", "打包部门"], report);
         Report(items, manifest);
-        return $"已归档 {done} 人，待核 {pending} 人，另有 {unassigned} 份未匹配附件。";
+        foreach (var (unit, names) in bundles)
+        {
+            var file = $"归档-部门-{unit}.zip";
+            using var output = new FileStream(Path.Combine(stage, file), FileMode.CreateNew);
+            using var zip = new ZipArchive(output, ZipArchiveMode.Create, false, Encoding.UTF8);
+            foreach (var person in names.OrderBy(n => n, Names))
+            {
+                using var input = File.OpenRead(CheckedPath(Path.Combine(stage, person), false));
+                using var entry = BatchWorkbook.NewEntry(zip, person);
+                input.CopyTo(entry);
+            }
+            Report(items, file);
+        }
+        return $"已归档 {done} 人，待核 {pending} 人，另有 {unassigned} 份未匹配附件。" +
+            (dept >= 0 ? $"另生成 {bundles.Count} 个部门包，仅含已齐人员。" : "");
     }
 
     private static bool IsGenerated(string name) =>

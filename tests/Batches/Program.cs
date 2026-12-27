@@ -22,7 +22,7 @@ void Check(bool success, string message)
 {
     var stage = Directory.CreateDirectory(Path.Combine(root, "stage" + (++run))).FullName;
     var request = JsonSerializer.SerializeToElement(new { files, options, folder });
-    var result = JsonSerializer.SerializeToElement(action is "zip" or "classify" or "rename" or "duplicates"
+    var result = JsonSerializer.SerializeToElement(action is "zip" or "classify" or "rename" or "duplicates" or "groupZip"
         ? FileTools.Run(action, request, stage) : Batches.Run(action, request, stage));
     var items = result.GetProperty("items").EnumerateArray().ToArray();
     foreach (var item in items)
@@ -97,6 +97,45 @@ Check(combined.Length == 6 && combined[3][0] == "0008" && combined[5][3] == "5",
 var compared = Apply("compare", [inputXlsx, newGrid]);
 var diff = Rows(compared.Stage, "表格差异.xlsx");
 Check(diff.Length == 3 && diff[1][1] == "修改" && diff[1][2] == "金额" && diff[2][1] == "新增", "按键比对错配");
+var units = Csv("分部", "报名编号,姓名,部门\n001,唐禾,甲组\n017,唐禾,甲组\n026,李苒,乙组\n");
+var packedUnits = Apply("archive", [units], new { packBy = "department" }, folder);
+using (var zip = ZipFile.OpenRead(Path.Combine(packedUnits.Stage, "归档-部门-甲组.zip")))
+    Check(zip.Entries.Count == 2 && zip.GetEntry("归档-017_唐禾.zip") != null &&
+        !File.Exists(Path.Combine(packedUnits.Stage, "归档-部门-乙组.zip")), "部门包漏人或收入待核附件");
+var dirty = Csv("脏表", "编号,姓名,部门\n0007, 阿 海 ,一组\n,,\n7,，,二组\n0007,,一组\n003,周, \n");
+var check = Apply("sheetCheck", [dirty], new { requiredColumns = "姓名，部门" });
+var checkedRows = Rows(check.Stage, "查漏查重清单.xlsx");
+Check(checkedRows.Length == 5 && checkedRows[2][1] == "通过" && WithState(check.Items, "review") == 3, "错误合并文本编号或漏检空字段");
+var split = Apply("sheetSplit", [dirty], new { groupColumn = "部门" });
+Check(Directory.GetFiles(split.Stage, "*.xlsx").Length == 2 && WithState(split.Items, "review") == 1 &&
+    Rows(split.Stage, "拆分-0001-一组.xlsx").Length == 3, "按列拆分误收缺失部门");
+var chunks = Apply("sheetSplit", [dirty], new { rowsPerFile = 3 });
+Check(Rows(chunks.Stage, "拆分-0002-第2份.xlsx").Length == 2, "按行拆分漏尾行或标题");
+var clean = Apply("sheetClean", [dirty]);
+var cleanedRows = Rows(clean.Stage, "清理-001-脏表.xlsx");
+Check(cleanedRows.Length == 5 && cleanedRows[1][1] == "阿 海" && cleanedRows[1][0] == "0007", "清理空行或空格时改变了文本内部内容");
+BatchWorkbook.Write(root, "含公式.xlsx", ["编号", "金额"], [new object?[]{" 0007 ", 5}, new object?[]{null, null}, new object?[]{"0008", 10}]);
+var formulas = Path.Combine(root, "含公式.xlsx");
+var compact = Apply("sheetClean", [formulas]);
+Check(Rows(compact.Stage, "清理-001-含公式.xlsx").Length == 3, "简单工作表空行未清理");
+using (var zip = ZipFile.Open(formulas, ZipArchiveMode.Update))
+{
+    var entry = zip.GetEntry("xl/worksheets/sheet1.xml")!;
+    using var stream = entry.Open();
+    var doc = XDocument.Load(stream);
+    var cell = doc.Descendants().Single(c => (string?)c.Attribute("r") == "B4");
+    cell.AddFirst(new XElement(cell.Name.Namespace + "f", "B2*2"));
+    stream.Position = 0;
+    stream.SetLength(0);
+    doc.Save(stream);
+}
+var keep = Apply("sheetClean", [formulas]);
+var guarded = Rows(keep.Stage, "清理-001-含公式.xlsx");
+Check(guarded.Length == 4 && guarded[3][1] == "=B2*2" && guarded[1][0] == "0007" &&
+    WithState(keep.Items, "review") == 1, "公式或引用行被更改、未提示重算");
+var compareFormula = Apply("compare", [formulas, Csv("变化", "编号,金额\n0007,5\n0008,10\n")]);
+Check(Rows(compareFormula.Stage, "表格差异.xlsx")[1][1] == "公式被替换" &&
+    WithState(compareFormula.Items, "review") > 0, "公式被硬编码未报警");
 var f1 = Path.Combine(root, "名单.txt");
 var f2 = Path.Combine(folder, "名单.txt");
 var f3 = Path.Combine(root, "信封");
@@ -113,6 +152,11 @@ var checkDup = Apply("duplicates", inputs);
 var duplicateRows = Rows(checkDup.Stage, "文件查重清单.xlsx");
 Check(duplicateRows[1][0] == duplicateRows[3][0] && duplicateRows[2][0] == "唯一", "同名不同内容的文件不能合并");
 var packed = Apply("zip", inputs);
+var prefixZip = Apply("groupZip", [Path.Combine(folder, "001_证明.pdf"), Path.Combine(folder, "001_申请表.pdf"), f1]);
+using (var zip = ZipFile.OpenRead(Path.Combine(prefixZip.Stage, "分组-001-001.zip")))
+    Check(zip.Entries.Count == 2 && WithState(prefixZip.Items, "review") == 1, "前缀分组或未分组隔离失败");
+var folderZip = Apply("groupZip", inputs, new { groupBy = "folder" });
+Check(Directory.GetFiles(folderZip.Stage, "*.zip").Length == 2, "按目录分组失败");
 using (var zip = ZipFile.OpenRead(Path.Combine(packed.Stage, "材料打包.zip")))
     Check(zip.Entries.Count == 3 && zip.GetEntry("名单 (2).txt") != null, "文件打包丢失重名文件");
 try

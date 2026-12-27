@@ -1,0 +1,517 @@
+{
+  "notice": {
+    "input": [
+      "xlsx",
+      "csv"
+    ],
+    "output": [
+      "pdf"
+    ],
+    "firstOnly": true,
+    "numeric": {}
+  },
+  "archive": {
+    "input": [
+      "xlsx",
+      "csv"
+    ],
+    "output": [
+      "zip",
+      "xlsx"
+    ],
+    "firstOnly": true,
+    "numeric": {}
+  },
+  "monthly": {
+    "input": [
+      "xlsx",
+      "csv"
+    ],
+    "output": [
+      "xlsx"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "merge": {
+    "input": [
+      "xlsx",
+      "csv"
+    ],
+    "output": [
+      "xlsx"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "pdfMerge": {
+    "input": [
+      "pdf"
+    ],
+    "output": [
+      "pdf"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "replace": {
+    "input": [
+      "docx",
+      "pptx"
+    ],
+    "output": [
+      "*"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "resize": {
+    "input": [
+      "jpg",
+      "png",
+      "jpeg",
+      "bmp"
+    ],
+    "output": [
+      "jpg"
+    ],
+    "firstOnly": false,
+    "numeric": {
+      "width": [
+        1,
+        10000
+      ],
+      "height": [
+        1,
+        10000
+      ],
+      "quality": [
+        15,
+        100
+      ]
+    }
+  },
+  "rename": {
+    "input": [],
+    "output": [
+      "*"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "compare": {
+    "input": [
+      "xlsx",
+      "csv"
+    ],
+    "output": [
+      "xlsx"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "pdfSplit": {
+    "input": [
+      "pdf"
+    ],
+    "output": [
+      "pdf"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "ocr": {
+    "input": [
+      "pdf",
+      "png",
+      "jpg",
+      "jpeg"
+    ],
+    "output": [
+      "txt"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "pdfWord": {
+    "input": [
+      "pdf"
+    ],
+    "output": [
+      "docx"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "pdfExcel": {
+    "input": [
+      "pdf"
+    ],
+    "output": [
+      "xlsx"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "pdfImages": {
+    "input": [
+      "pdf"
+    ],
+    "output": [
+      "png"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "pdfPpt": {
+    "input": [
+      "pdf"
+    ],
+    "output": [
+      "pptx"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "pdfPages": {
+    "input": [
+      "pdf"
+    ],
+    "output": [
+      "pdf"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "pdfCompress": {
+    "input": [
+      "pdf"
+    ],
+    "output": [
+      "pdf"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "officePdf": {
+    "input": [
+      "docx",
+      "pptx",
+      "xlsx"
+    ],
+    "output": [
+      "pdf"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "pdfWatermark": {
+    "input": [
+      "pdf"
+    ],
+    "output": [
+      "pdf"
+    ],
+    "firstOnly": false,
+    "numeric": {
+      "watermarkOpacity": [
+        5,
+        95
+      ]
+    }
+  },
+  "imagesPdf": {
+    "input": [
+      "jpg",
+      "png",
+      "jpeg"
+    ],
+    "output": [
+      "pdf"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "photo": {
+    "input": [
+      "jpg",
+      "png",
+      "jpeg",
+      "bmp"
+    ],
+    "output": [
+      "jpg"
+    ],
+    "firstOnly": false,
+    "numeric": {
+      "width": [
+        1,
+        10000
+      ],
+      "height": [
+        1,
+        10000
+      ],
+      "minKB": [
+        0,
+        50000
+      ],
+      "maxKB": [
+        1,
+        50000
+      ],
+      "tolerance": [
+        10,
+        150
+      ],
+      "quality": [
+        15,
+        100
+      ]
+    }
+  },
+  "imageWatermark": {
+    "input": [
+      "jpg",
+      "png",
+      "jpeg",
+      "bmp"
+    ],
+    "output": [
+      "jpg"
+    ],
+    "firstOnly": false,
+    "numeric": {
+      "watermarkOpacity": [
+        5,
+        95
+      ],
+      "quality": [
+        15,
+        100
+      ]
+    }
+  },
+  "pptAssets": {
+    "input": [
+      "pptx"
+    ],
+    "output": [
+      "zip"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "pptText": {
+    "input": [
+      "pptx"
+    ],
+    "output": [
+      "txt"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "invoice": {
+    "input": [
+      "pdf",
+      "xml",
+      "ofd",
+      "jpg",
+      "jpeg",
+      "png",
+      "bmp"
+    ],
+    "output": [
+      "xlsx"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "classify": {
+    "input": [],
+    "output": [
+      "*"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "duplicates": {
+    "input": [],
+    "output": [
+      "xlsx"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "sheetSplit": {
+    "input": [
+      "xlsx",
+      "csv"
+    ],
+    "output": [
+      "xlsx"
+    ],
+    "firstOnly": false,
+    "numeric": {
+      "rowsPerFile": [
+        1,
+        200000
+      ]
+    }
+  },
+  "sheetClean": {
+    "input": [
+      "xlsx",
+      "csv"
+    ],
+    "output": [
+      "xlsx"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "sheetCheck": {
+    "input": [
+      "xlsx",
+      "csv"
+    ],
+    "output": [
+      "xlsx"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "groupZip": {
+    "input": [],
+    "output": [
+      "zip"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "wordStyle": {
+    "input": [
+      "docx"
+    ],
+    "output": [
+      "docx"
+    ],
+    "firstOnly": false,
+    "numeric": {
+      "fontSize": [
+        5,
+        96
+      ]
+    }
+  },
+  "wordCheck": {
+    "input": [
+      "docx"
+    ],
+    "output": [],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "pptMerge": {
+    "input": [
+      "pptx"
+    ],
+    "output": [
+      "pptx"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "pptSplit": {
+    "input": [
+      "pptx"
+    ],
+    "output": [
+      "pptx"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "pptFont": {
+    "input": [
+      "pptx"
+    ],
+    "output": [
+      "pptx"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "pptImages": {
+    "input": [
+      "pptx"
+    ],
+    "output": [
+      "png"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "pptLong": {
+    "input": [
+      "pptx"
+    ],
+    "output": [
+      "png"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "pdfRotate": {
+    "input": [
+      "pdf"
+    ],
+    "output": [
+      "pdf"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "officeUpgrade": {
+    "input": [
+      "doc",
+      "xls",
+      "ppt"
+    ],
+    "output": [
+      "docx",
+      "xlsx",
+      "pptx"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  },
+  "recipientMark": {
+    "input": [
+      "pdf",
+      "jpg",
+      "jpeg",
+      "png"
+    ],
+    "output": [
+      "png",
+      "pdf"
+    ],
+    "firstOnly": true,
+    "numeric": {
+      "watermarkOpacity": [
+        5,
+        95
+      ]
+    }
+  },
+  "zip": {
+    "input": [],
+    "output": [
+      "zip"
+    ],
+    "firstOnly": false,
+    "numeric": {}
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "format": "officeflow",
+  "version": 1,
+  "scene": "monthly",
+  "settings": {
+    "column": "金额",
+    "op": "notEmpty",
+    "amount": "自动识别"
+  },
+  "nodes": [
+    {
+      "id": "source",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "id": "each",
+      "x": 247,
+      "y": 0
+    },
+    {
+      "id": "action",
+      "x": 247,
+      "y": 146
+    },
+    {
+      "id": "output",
+      "x": 494,
+      "y": 146
+    }
+  ],
+  "links": [
+    [
+      "source",
+      "each"
+    ],
+    [
+      "each",
+      "action"
+    ],
+    [
+      "action",
+      "output"
+    ]
+  ]
+}

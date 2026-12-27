@@ -45,6 +45,27 @@ public static class FileTools
                 Package(paths, stage, items);
                 summary = $"已将 {paths.Length} 份文件打入材料打包.zip，重名文件按顺序编号。";
                 break;
+            case "groupZip":
+                var folders = args.TryGetProperty("options", out var opts) && opts.ValueKind == JsonValueKind.Object &&
+                    opts.TryGetProperty("groupBy", out var mode) && mode.GetString() == "folder";
+                int pending = 0, count = 0;
+                var groups = paths.GroupBy(path => folders ? Path.GetDirectoryName(path)! :
+                    Path.GetFileNameWithoutExtension(path).Split('_') is [var key, _, ..] ? key.Trim() : "", StringComparer.OrdinalIgnoreCase);
+                foreach (var group in groups)
+                {
+                    if (string.IsNullOrWhiteSpace(group.Key))
+                    {
+                        foreach (var path in group)
+                            items.Add(new { key = $"unassigned:{++pending}", label = Path.GetFileName(path), state = "review",
+                                reason = "缺少下划线前缀，未打包", source = path, file = "" });
+                        continue;
+                    }
+                    var label = folders ? Path.GetFileName(group.Key) : group.Key;
+                    if (label.Length == 0) label = "根目录";
+                    Package(group.ToArray(), stage, items, SafePart($"分组-{++count:D3}-{label}.zip"));
+                }
+                summary = $"已按{(folders ? "父文件夹" : "下划线前缀")}打包 {count} 组，另有 {pending} 份待核。";
+                break;
             default: throw new InvalidDataException($"未识别的文件操作 {action}。");
         }
         return new { items, summary };
@@ -119,10 +140,9 @@ public static class FileTools
         return $"检查 {paths.Length} 个不同路径，{groups.Count} 组共 {shared} 个文件内容相同。未删除任何原件。";
     }
 
-    private static void Package(string[] paths, string stage, List<object> items)
+    private static void Package(string[] paths, string stage, List<object> items, string file = "材料打包.zip")
     {
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        const string file = "材料打包.zip";
         using var output = new FileStream(Path.Combine(stage, file), FileMode.CreateNew, FileAccess.Write, FileShare.None);
         using var zip = new ZipArchive(output, ZipArchiveMode.Create, false, Encoding.UTF8);
         for (var i = 0; i < paths.Length; i++)
@@ -132,8 +152,8 @@ public static class FileTools
             using var input = File.OpenRead(Batches.CheckedPath(path, false));
             using var stream = BatchWorkbook.NewEntry(zip, entry);
             input.CopyTo(stream);
-            items.Add(new { key = $"input:{i + 1}", label = Path.GetFileName(path), source = path, state = "done", reason = "压缩包内：" + entry, file = "" });
+            items.Add(new { key = $"{file}:{i + 1}", label = Path.GetFileName(path), source = path, state = "done", reason = file + " 内：" + entry, file = "" });
         }
-        items.Add(new { key = "zip:output", label = "材料打包", state = "done", reason = "", file });
+        items.Add(new { key = "zip:" + file, label = Path.GetFileNameWithoutExtension(file), state = "done", reason = "", file });
     }
 }

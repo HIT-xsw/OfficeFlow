@@ -21,7 +21,7 @@ public static partial class Notifications
         if (engine == "word" && !OperatingSystem.IsWindows())
             throw new InvalidDataException("仅 Windows 桌面支持 Microsoft Word 导出。");
         if (File.Exists(output)) throw new InvalidDataException("输出位置已有同名文件。");
-        var stage = WorkDirectory(output);
+        var stage = WorkDirectory(output, engine != "word");
         try
         {
             string original = Path.Combine(stage.FullName, "notice.docx");
@@ -40,10 +40,13 @@ public static partial class Notifications
         }
     }
 
-    private static DirectoryInfo WorkDirectory(string output)
+    private static DirectoryInfo WorkDirectory(string output, bool shortPath = false)
     {
         var parent = Path.GetDirectoryName(Path.GetFullPath(output))!;
         if (!Directory.Exists(parent)) throw new InvalidDataException("输出目录不存在。");
+        // LibreOffice creates deeply nested profile files. Keep the entire conversion away
+        // from long output paths, then transfer only the validated result to the journal stage.
+        if (shortPath) return Directory.CreateTempSubdirectory("of-");
         return Directory.CreateDirectory(Path.Combine(parent, ".render-" + Guid.NewGuid().ToString("N")));
     }
 
@@ -53,7 +56,7 @@ public static partial class Notifications
         if (ext is not (".docx" or ".xlsx" or ".pptx"))
             throw new InvalidDataException("仅支持无宏的 DOCX、XLSX、PPTX。");
         if (File.Exists(output)) throw new InvalidDataException("已有同名输出。");
-        var work = WorkDirectory(output);
+        var work = WorkDirectory(output, engine != "word");
         try
         {
             string copy = Path.Combine(work.FullName, "document" + ext);
@@ -77,20 +80,20 @@ public static partial class Notifications
             if (!OperatingSystem.IsWindows()) throw new InvalidDataException("Microsoft Office 导出仅适用于 Windows 桌面版。");
             note = ExportOffice(input, converted);
         }
-        else if (engine == "libreoffice") ExportLibreOffice(dir, input);
+        else if (engine is "libreoffice" or "builtin") ExportLibreOffice(dir, input);
         else throw new InvalidDataException("未知的 Office 转换引擎。");
         if (!File.Exists(converted)) throw new InvalidDataException("没有收到转换后的 PDF，请检查转换组件。");
         int pages;
         using (var pdf = PdfReader.Open(converted, PdfDocumentOpenMode.Import)) pages = pdf.PageCount;
         if (pages < 1) throw new InvalidDataException("转换结果为空，请检查源文件。");
         File.Move(converted, output, overwrite: false);
-        return (pages, note);
+        return (pages, (engine == "word" ? "Microsoft Office 原生导出。" : "LibreOffice 离线导出。") + note);
     }
 
-    private static void ValidateOfficeCopy(string path)
+    internal static void ValidateOfficeCopy(string path)
     {
         using var source = ZipFile.OpenRead(path);
-        string required = Path.GetExtension(path) switch
+        string required = Path.GetExtension(path).ToLowerInvariant() switch
         {
             ".docx" => BodyPart, ".xlsx" => "xl/workbook.xml", ".pptx" => "ppt/presentation.xml",
             _ => throw new InvalidDataException("不支持的文档类型。")
@@ -116,18 +119,22 @@ public static partial class Notifications
         }
     }
 
-    private static void ExportLibreOffice(string dir, string source)
+    private static void ExportLibreOffice(string dir, string source, string format = "pdf")
     {
-        string program = OperatingSystem.IsWindows() ? "soffice.com" : "soffice";
-        string path = Path.Combine(AppContext.BaseDirectory, "components", "libreoffice", "program", program);
-        if (!File.Exists(path))
-        {
-            path = OperatingSystem.IsWindows()
-                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "LibreOffice", "program", program)
-                : OperatingSystem.IsMacOS() ? "/Applications/LibreOffice.app/Contents/MacOS/soffice" : "/usr/bin/soffice";
-        }
-        if (!File.Exists(path)) throw new InvalidDataException("未找到 LibreOffice 组件，请先安装组件或选择内置文字排版。");
-        var profile = new Uri(Path.Combine(dir, "profile")).AbsoluteUri;
+        string path = LibreOfficePath();
+        string root = Path.Combine(dir, "profile");
+        string user = Directory.CreateDirectory(Path.Combine(root, "user")).FullName;
+        // Per-conversion security settings never touch an installed user's profile.
+        File.WriteAllText(Path.Combine(user, "registrymodifications.xcu"), """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <oor:items xmlns:oor="http://openoffice.org/2001/registry">
+              <item oor:path="/org.openoffice.Office.Common/Security/Scripting">
+                <prop oor:name="MacroSecurityLevel" oor:op="fuse"><value>3</value></prop>
+                <prop oor:name="DisableMacrosExecution" oor:op="fuse"><value>true</value></prop>
+              </item>
+            </oor:items>
+            """);
+        var profile = new Uri(root).AbsoluteUri;
         var info = new ProcessStartInfo(path)
         {
             CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = dir,
@@ -135,16 +142,37 @@ public static partial class Notifications
             ArgumentList =
             {
                 "-env:UserInstallation=" + profile, "--headless", "--norestore", "--nodefault",
-                "--convert-to", "pdf", "--outdir", dir, source
+                "--convert-to", format, "--outdir", dir, source
             }
         };
         using var process = Process.Start(info) ?? throw new InvalidDataException("无法启动 LibreOffice 组件。");
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
-        if (!process.WaitForExit(90_000))
+        var watch = Stopwatch.StartNew();
+        var control = Environment.GetEnvironmentVariable("OFFICEFLOW_CONTROL");
+        int nextReport = 0;
+        try
         {
-            if (!process.HasExited) process.Kill(entireProcessTree: true);
-            throw new InvalidDataException("LibreOffice 导出超时，请检查文件后重试。");
+            while (!process.WaitForExit(500))
+            {
+                if (watch.Elapsed.TotalSeconds >= 180)
+                    throw new InvalidDataException("LibreOffice 导出超时，请检查文件后重试。");
+                if (watch.Elapsed.TotalSeconds >= nextReport || File.Exists(control))
+                {
+                    watch.Stop();
+                    Progress.Report("等待 LibreOffice 导出", 1, 1);
+                    watch.Start();
+                    nextReport = (int)watch.Elapsed.TotalSeconds + 5;
+                }
+            }
+        }
+        finally
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+                process.WaitForExit(5_000);
+            }
         }
         if (process.ExitCode != 0) throw new InvalidDataException($"LibreOffice 导出失败，退出码 {process.ExitCode}。");
     }
@@ -169,6 +197,25 @@ public static partial class Notifications
             object? alerts = null, security = null, eventsEnabled = null;
             Process? instance = null;
             bool ours = false;
+            bool WordIsIdle()
+            {
+                dynamic? windows = null, protectedViews = null, documents = null;
+                try
+                {
+                    if (!ours || app is null) return false;
+                    if (Convert.ToBoolean(app.Visible) || Convert.ToBoolean(app.UserControl)) return false;
+                    windows = app.Windows;
+                    protectedViews = app.ProtectedViewWindows;
+                    documents = app.Documents;
+                    return windows.Count == 0 && protectedViews.Count == 0 && documents.Count == 0;
+                }
+                finally
+                {
+                    Release((object?)windows);
+                    Release((object?)protectedViews);
+                    Release((object?)documents);
+                }
+            }
             void Release(object? proxy)
             {
                 if (proxy is null || !Marshal.IsComObject(proxy)) return;
@@ -224,9 +271,14 @@ public static partial class Notifications
                 bool canQuit = false;
                 try
                 {
+                    // Closing a hidden Word document can release its document collection asynchronously.
+                    if (ours && product == "Word" && docs is not null)
+                        for (int attempt = 0; attempt < 10 && docs.Count != 0 && !Convert.ToBoolean(app?.Visible); attempt++)
+                            Thread.Sleep(100);
                     canQuit = ours && docs is not null && docs.Count == 0 && !Convert.ToBoolean(app?.Visible);
                     if (ours && !canQuit && app is not null)
                     {
+                        note = $"{product} 仍有其他文档或活动窗口，本次未关闭应用。";
                         // A user may have opened another document during conversion.
                         if (eventsEnabled != null) app.EnableEvents = eventsEnabled;
                         if (alerts != null) app.DisplayAlerts = alerts;
@@ -240,7 +292,12 @@ public static partial class Notifications
                 {
                     if (canQuit && app is not null)
                     {
-                        if (product == "Word") app.Quit(SaveChanges: 0);
+                        if (product == "Word")
+                        {
+                            canQuit = WordIsIdle();
+                            if (canQuit) app.Quit(0);
+                            else note = "Word 仍在使用，已保留现有会话。";
+                        }
                         else app.Quit();
                     }
                 }
@@ -250,7 +307,7 @@ public static partial class Notifications
                 // A normal Office shutdown can take several seconds. Never kill a process.
                 try
                 {
-                    if (instance != null && canQuit && !instance.WaitForExit(6_000))
+                    if (instance != null && canQuit && !instance.WaitForExit(12_000))
                         note = $"{product} 尚在后台运行，后续文件可能需要稍后重试。";
                 }
                 catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)

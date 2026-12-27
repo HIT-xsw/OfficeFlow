@@ -107,7 +107,7 @@ public static partial class Notifications
         return rows;
     }
 
-    private static XDocument ReadXml(ZipArchiveEntry? entry)
+    internal static XDocument ReadXml(ZipArchiveEntry? entry)
     {
         if (entry is null || entry.Length > XmlLimit)
             throw new InvalidDataException("文档的必要部件缺失或超出大小限制。");

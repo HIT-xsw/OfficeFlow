@@ -56,6 +56,9 @@ public static partial class Batches
             "monthly" => Monthly(sheets, options, stage, items),
             "merge" => Merge(sheets, options, stage, items),
             "compare" => Compare(sheets, options, stage, items),
+            "sheetCheck" => Check(sheets, options, stage, items),
+            "sheetSplit" => Split(sheets, options, stage, items),
+            "sheetClean" => Clean(sheets, paths, stage, items),
             _ => throw new ArgumentException($"不支持的表格任务 {action}")
         };
         return new { items, summary };
@@ -70,6 +73,20 @@ public static partial class Batches
             if ((File.GetAttributes(part) & FileAttributes.ReparsePoint) != 0)
                 throw new InvalidDataException($"不处理链接或重解析路径 {Path.GetFileName(part)}。");
         return full;
+    }
+
+    internal static string RowId(string path)
+    {
+        using var input = File.OpenRead(CheckedPath(path, false));
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(input))[..32];
+    }
+
+    internal static bool Correction(JsonElement options, string rowId, out JsonElement fields)
+    {
+        fields = default;
+        return options.ValueKind == JsonValueKind.Object && options.TryGetProperty("rowEdits", out var edits) &&
+            edits.ValueKind == JsonValueKind.Object && edits.TryGetProperty(rowId, out fields) &&
+            fields.ValueKind == JsonValueKind.Object;
     }
 
     private static Sheet Read(string path, int number)

@@ -8,7 +8,7 @@ const os = require('node:os')
 const path = require('node:path')
 
 function installerCopy() {
-  const artifacts = fs.realpathSync(path.resolve(__dirname, '../artifacts'))
+  const artifacts = fs.realpathSync(path.resolve(__dirname, process.argv[2]?path.dirname(path.dirname(path.resolve(process.argv[2]))):'../artifacts/lite'))
   const copies = fs.readdirSync(artifacts, { withFileTypes: true })
     .filter(d => d.isDirectory() && d.name.startsWith('check 纸舟-'))
     .map(d => path.join(artifacts, d.name, 'OfficeFlow.exe'))

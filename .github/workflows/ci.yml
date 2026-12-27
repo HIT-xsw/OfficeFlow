@@ -1,0 +1,56 @@
+name: Windows lite checks
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore locked frontend packages
+        run: npm ci --no-fund --no-audit
+      - name: Install the locked Electron binary
+        run: node node_modules/electron/install.js
+      - name: Build the desktop interface
+        run: npm run build
+      - name: Publish the self-contained engine to the runner
+        run: npm run engine
+      - name: Check workflow contracts
+        run: node --experimental-strip-types tests/workflow-model.mjs
+      - name: Validate the standalone template repository
+        run: node templates/community/validate.mjs
+      - name: Check template structure
+        run: node --experimental-strip-types templates/verify.mjs
+      - name: Exercise synthetic inputs in isolated folders
+        run: ./.github/check-local.ps1
+      - name: Build lite archives without optional packs
+        run: npm run package
+      - name: Verify checksums and local license inventory
+        run: ./.github/check-lite.ps1
+      - name: Verify installer extraction against the portable archive
+        run: powershell.exe -NoProfile -NonInteractive -File tests/verify-package.ps1 -Directory artifacts/lite
+      - name: Exercise the packaged workflow runner
+        run: node tests/workflow-pipeline.cjs artifacts/lite/OfficeFlow-win-x64/OfficeFlow.exe

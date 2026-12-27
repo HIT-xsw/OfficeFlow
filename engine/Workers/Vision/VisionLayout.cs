@@ -15,7 +15,7 @@ public static partial class Vision
         public double Center => Y + H / 2;
         public double Right => X + W;
     }
-    private sealed record Row(int Number, double Top, string Raw, string[] Cells, string Note);
+    private sealed record Row(int Number, double Top, string Raw, string[] Cells, string Note, string[] Locations, bool Verified = false);
     private sealed record Grid(int Number, string Method, List<Row> Rows);
 
     private static Page Combine(Page native, Page ocr)
@@ -64,6 +64,7 @@ public static partial class Vision
         foreach (var line in lines)
         {
             var values = new List<string>();
+            var locations = new List<string>();
             var flags = new HashSet<string>();
             foreach (var cell in line)
             {
@@ -71,7 +72,7 @@ public static partial class Vision
                 {
                     var index = Array.FindIndex(anchors, a => Math.Abs(a.X - cell.X) < typical ||
                         Math.Abs(a.Right - cell.Right) < typical);
-                    while (index > values.Count) values.Add("");
+                    while (index > values.Count) { values.Add(""); locations.Add(""); }
                 }
                 var value = cell.Value;
                 if (value.Any(char.IsAsciiDigit) && page.Numbers.Length != 0)
@@ -89,11 +90,12 @@ public static partial class Vision
                     }
                 }
                 values.Add(value);
+                locations.Add(FormattableString.Invariant($"{100 * cell.X / page.Width:F2},{100 * cell.Y / page.Height:F2},{100 * cell.W / page.Width:F2},{100 * cell.H / page.Height:F2}"));
             }
             if (anchors == null) flags.Add("无稳定列，按文本行保留");
             else if (line.Length != anchors.Length) flags.Add("列数不齐，核对空列和标题");
             rows.Add(new Row(rows.Count + 1, Math.Round(line.Min(c => c.Y), 1), string.Join("\t", line.Select(c => c.Value)),
-                values.ToArray(), string.Join("；", flags)));
+                values.ToArray(), string.Join("；", flags), locations.ToArray()));
         }
         return new Grid(page.Number, page.Language, rows);
     }
@@ -123,7 +125,8 @@ public static partial class Vision
     {
         var width = pages.SelectMany(p => p.Rows).Max(r => r.Cells.Length);
         if (width > 512) throw new InvalidDataException("推断列数超过 512，请使用纯文本提取。");
-        string[] headings = ["来源页", "页内行", "顶部位置", "方式", "原始行", "核对提示", .. Enumerable.Range(1, width).Select(n => $"列 {n}")];
+        string[] headings = ["来源页", "页内行", "顶部位置", "方式", "原始行", "核对提示", .. Enumerable.Range(1, width).Select(n => $"列 {n}"),
+            .. Enumerable.Range(1, width).Select(n => $"列 {n} 左上宽高(%)")];
         IEnumerable<object?[]> Export()
         {
             foreach (var page in pages)
@@ -148,6 +151,7 @@ public static partial class Vision
                     for (int i = 0; i < row.Cells.Length; i++)
                     {
                         var text = row.Cells[i];
+                        data[6 + width + i] = row.Locations[i];
                         if (Regex.IsMatch(text, @"^(?:金额|费用|收入|支出|价格|单价|总价|数量|实付金额|amount|cost|price|quantity)(?:[（(]元[）)])?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
                             numeric.Add(i);
                         var normalized = text.Replace('−', '-');
@@ -162,6 +166,6 @@ public static partial class Vision
                 }
             }
         }
-        BatchWorkbook.Write(stage, file, headings, Export());
+        BatchWorkbook.Write(stage, file, headings, Export(), Details(pages));
     }
 }

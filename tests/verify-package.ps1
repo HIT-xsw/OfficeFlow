@@ -4,7 +4,7 @@
 [CmdletBinding()]
 param([string]$Directory)
 $ErrorActionPreference = 'Stop'
-if (!$Directory) { $Directory = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) '../artifacts' }
+if (!$Directory) { $Directory = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) '../artifacts/lite' }
 if ($PSVersionTable.PSEdition -ne 'Desktop') {throw 'Use Windows PowerShell for .NET Framework reflection.'}
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.Windows.Forms
@@ -21,7 +21,7 @@ try {
     $payload = @($archive.Entries | Where-Object { $_.Name })
     $extra = @($payload | Where-Object { $_.FullName -match '(^|[\\/])(UserData|node_modules|\.git|\.env|runs)[\\/]|[.](pdb|sqlite\d*|log|bak|tmp)$' })
     if ($extra.Count) { throw ('Unexpected content ' + $extra[0].FullName) }
-    if (@($payload | Where-Object { $_.Name -like '*.officeflow.json' }).Count -ne 3) {throw 'Template count mismatch'}
+    if (@($payload | Where-Object { $_.Name -like '*.officeflow.json' }).Count -lt 3 -or @($payload | Where-Object { $_.Name -like '*.officeflow.zip' }).Count -lt 6) {throw 'Template count mismatch'}
     $name = 'check ' + [char]0x7eb8 + [char]0x821f + '-' + [guid]::NewGuid().ToString('N').Substring(0,8)
     $target = Join-Path $root $name
     $method = $assembly.GetType('Setup').GetMethod('Extract',[Reflection.BindingFlags]'Static,NonPublic')

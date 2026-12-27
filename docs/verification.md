@@ -1,50 +1,57 @@
-# 0.1.0 本地验证记录
+# 1.0.0-rc.1 候选版验收记录
 
-测试使用虚构样本，目标环境为开发机上的 Windows 11 x64。本页记录单次开发验收的结果，没有据此估算其他文件的识别准确率或行业适用性。
+2026-12-27 在同一台 Windows 11 x64 开发机上使用虚构数据执行。使用 Node.js 24.11.0、.NET SDK 10.0.405、Electron 42.11.18。最终 Windows 引擎 `OfficeFlow.Engine.dll` 的 SHA-256 为 `86e691e50e9f5041c67c339de82c3a020bc4bd282d1447304c2541b7cab271da`。以下为本机实测，适用范围见最后一节。
 
-## 通过的检查
+## 蓝图 A 至 H
 
-| 范围 | 观察结果 |
+| 组别 | 实测与边界 |
 | --- | --- |
-| 120 人通知 | 118 份正常，1 份分页待核对，1 人缺字段。先修复缺字段得到 119 份，再修正超长字段得到 120 份。分页预览不计入正式结果 |
-| 40 人报名 | 归档 38 → 39 → 40 人。复查先前结果的摘要和修改时间。每轮重复执行均新增 0 份 |
-| 8 份月报 | 待核对行从 3 → 1 → 0，已核净额依次为 3,471.75、3,572.00 和 3,566.00 元。前两轮保留草稿，末轮给出正式表。三次重跑均无新增 |
-| 文档与批处理 | 独立测试程序分别通过 38 项和 67 项检查。检查数来自各自的断言计数，未把不同套件合成覆盖率 |
-| 混合 PDF | 文字页和扫描页生成两张可编辑 Word 表格、带数值列的 Excel 以及两幅 PNG。核验了 `0007`、`1280.50`、`-80.00` 和中文 OCR 结果 |
-| PDF 转 PPT | 两个同名输入共 5 页，单独用 Open XML 验证器检查输出无结构错误。图片比例、方向与内部关系另有检查。未在 PowerPoint 中目测生成的幻灯片 |
-| 引擎集成 | 对便携包内引擎跑完含大批次的 31 次成功请求，另模拟提交途中进程退出。验证恢复、避免重复输出、修改后保留、后续批次引用保护、补填撞号与名单隔离。另测暂停、停止和继续 |
-| 桌面程序 | 隐藏窗口驱动实际 Electron 程序，覆盖通知书示例重试、手动补填、归档、月报、工具搜索、历史、画布加载及小窗口横向溢出检查 |
-| 模板 | 三份本地 JSON 均通过解析、导出再导入、参数编译和真实引擎示例运行 |
-| 工作流桌面端 | 在安装器解压副本中导入全部三份模板。通知示例删除筛选后生成两份 PDF，另一人待核对。设为「编号等于 002」时，实际目录只生成 `002_陈鸣.pdf`，跳过两条。保存并重载后保留判断列与运算符，需重填比较值才能运行 |
-| 安装包 | 安装器中的 ZIP 摘要与便携 ZIP 一致。通过其实际解压函数写到带中文和空格的临时目录。ZIP 的 354 个文件中，安装模式按设计跳过 `portable.flag`，其余逐文件核对；交付目录中的便携版核对全部 354 个文件 |
+| A · 批量通知 | Lite 实包引擎从 120 人名单交付 118 份。0119 意外排成 7 页，仅进入待核，0120 缺报到地点。补地点后新增 1 份、复用 118 份，缩短超长字段后新增 1 份、复用 119 份。另用 PdfPig 逐份读回，120 份均单页，编号、姓名、单位、地点和文件名对应。两次原样重跑均新增 0，120 个正式文件各写一次。没有邮件发送环节。 |
+| B · 报名归档 | 40 人分三轮完成 38 → 39 → 40 份。017 补照片后，026 的重复申请表仍待核。检查之前成品摘要与修改时间。各阶段重跑未新增文件。 |
+| C · 月报汇总 | 8 份回件的待核行 3 → 1 → 0。已核净额依次为 3,471.75 元、3,572.00 元、3,566.00 元。前两轮保持草稿，确认退款后才出正式表，各轮重跑均无新增。 |
+| D · PDF 还原 | 混排开发样例首次 11/12 字段正确。浅色负号漏读，0009 进入待核，未按正数计入。以已知答案更正后，Excel 16.0 实际筛选和计算得到支出 1,580 元、退款 80 元、净额 1,500 元。编号 0007 至 0010 保留前导零。Word 16.0 实际修改标题和两页表格，保存重开后仍保留。详见[识别结果](data.md)。 |
+| E · 崩溃与恢复 | 在计划、暂存、写入意图、移动文件、完成登记 5 个位置强制结束子进程后重试。两项任务恢复后无重份，冲突和清除历史测试通过。另取消 1,000 条通知后续跑，恢复阶段 56.691 秒，最终 1,000 份。未模拟真实断电。 |
+| F · 模板迁移 | 6 套社区模板的源码、清单、ZIP 与校验值通过。26 个无效流程或包的检查通过。新应用配置下导入、保存、重开、过滤和重选文件通过。组件中断、异常摘要、切换和回退通过本地检查。尚需异机复测。 |
+| G · 隐私与回滚 | 测试自定义 ZIP 只含声明、布局和流程。工作流拦截 6 个不合法 IPC 请求。修订标记触发待核，手改或被复用的成品不会被直接撤销。只读原件摘要保持不变。详见[边界测试](boundary.md)。 |
+| H · 文件系统 | 最终两版实包各运行 boundary.ps1 和 release-engine.ps1。实测中文、空格、超过 280 个字符的路径、占用、异常目标和换目录重试。磁盘满和拒绝写入通过模拟错误测试传播，未填满真实磁盘或改变目录权限。 |
 
-内置通知排版已在本机运行。原生 Office 适配器开发期间用单页 DOCX、XLSX 和 PPTX 分别导出过 PDF，后续修改了进程清理逻辑，最终打包版本没有重跑这组原生导出。LibreOffice 未在本机验证。
+## 工具、编辑器与转换器
 
-## 复测
+- [工具矩阵](tool-matrix.md)覆盖 42 个工具，包括三条业务场景。引擎直调和桌面执行器分别 42 次，84 次均达到预期。另在两版应用里各打开 42 个表单，测试预览、重新连接、恢复、复用和删除记录。表单打开与真实输出检查分开计数。
+- 画布验证拖入、断开、重连、筛选、循环、保存、重开和 ZIP 交接。轻量版实包选择 3 个文件，筛出 2 个 TXT，分两次处理后打包并检查 ZIP 内容。从 Lite 安装器提取的副本复跑内置场景，过滤至编号 002 仅生成对应 PDF。完整版窗口试跑通知、归档和月报。
+- [双引擎矩阵](office-matrix.md)以 DOCX、XLSX、PPTX 各两页，分别走内置 LibreOffice 26.8.4.1 和本机 Microsoft Office 16.0.20625.20254，再交叉独立与工作流两个入口。12/12 项通过，独立复核 24 页。内置引擎的 Excel 样例字体替换，首页文字下移约 17 pt。导出耗时差别较大。
+- [本地检查脚本](../.github/check-local.ps1)通过 105 项数据检查、68 项文档检查、28 次引擎请求等。另有票据、媒体和流程专项。这些检查有重叠，不相加计算覆盖率。
+- Windows 默认自动换行的独立检出副本通过 108 个 npm 包还原、模板字节校验、前端类型检查与构建、.NET 自包含发布和本机检查。复验用现有 NuGet 源，并关闭 npm 安装脚本和 Electron 重复下载。该次复验未在 GitHub 托管运行器上执行。
 
-从仓库根目录先运行 `npm ci`、`npm run engine`、`npm run build`。建议使用与开发机相同的 Node.js 24、.NET 10 SDK 和 PowerShell 7。OCR 检查需要中文简体识别组件和微软雅黑。桌面测试仅启动本地 Electron，不需要下载额外的 Chromium。测试会创建虚构数据、临时子目录和截图。
+## 分发实测
+
+| 版本 | 便携 ZIP 字节 | 安装 EXE 字节 | 解压字节 | 文件数 | 一次测试可操作耗时 | 同时刻工作集 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Lite | 188,546,366 | 188,604,928 | 464,640,103 | 390 | 7.827 秒 | 287 MiB |
+| Full | 555,773,267 | 555,831,808 | 849,626,885 | 394 | 5.204 秒 | 349 MiB |
+
+安装器内嵌 ZIP 与各自便携 ZIP 摘要一致。通过安装器的提取方法在含空格和中文的隔离目录比对文件，安装版本按设计不保留便携标记。从两种安装器提取的程序分别启动，均通过 42 个表单及恢复测试。另在最终交付位置复验 Full 便携版。已核对 Lite 的 38 个来源条目和 43 份许可材料摘要。完整版另附 4 个组件文件。
+
+测试程序在隐藏窗口中并行运行，启动数据包括控制端接入时间。工作集为 Electron 报告的进程工作集之和，未测峰值。单次测量无法比较版本性能。解压占用不含后续组件展开或工作数据。
+
+Full 实包使用空白配置，清除外部引擎和 OCR 路径覆盖，拦截该 Electron 会话的 HTTP 和 HTTPS 请求。首次内置 DOCX 转 PDF 含组件展开约 260.736 秒。随包 OCR 识别指定图片中的 0007、1280.50 和 -80.00。未通过操作系统阻断所有程序的网络，也未在无 Office 的物理新机上重复。
+
+## 复现入口
+
+按[贡献指南](../CONTRIBUTING.md)完成构建后，在独立的 PowerShell 7 测试环境运行。测试只使用合成数据。Office 专项需先退出本机正在使用的 Word 和 Excel。
 
 ```powershell
-npm test -- bin/engine/OfficeFlow.Engine.exe --large
-node tests/control.cjs
-npm run test:templates
-npm run test:window
-dotnet run --project tests/Documents/DocumentChecks.csproj -c Release
-dotnet run --project tests/Batches/BatchChecks.csproj -c Release -- --engine bin/engine/OfficeFlow.Engine.exe
-pwsh -File tests/Batches/VisionSmoke.ps1 -Engine bin/engine/OfficeFlow.Engine.exe
+$engine = (Resolve-Path bin/engine/OfficeFlow.Engine.exe).Path
+node tests/smoke.cjs $engine --large
+node tests/reliability.cjs $engine --large
+node tests/workflow-model.mjs
+node templates/community/validate.mjs
+pwsh -File tests/boundary.ps1 -Engine $engine
+pwsh -File tests/Batches/VisionQuality.ps1 -Engine $engine
+# 将下方路径换成上一步输出的全新合成样例目录
+pwsh -File tests/Batches/OfficeRoundTrip.ps1 -Fixtures '<vision-quality-目录>'
 ```
 
-打包后可以独立核验自己构建的程序。安装器的检查脚本使用 Windows PowerShell 5.1 和 .NET Framework 读取当前工程构建的程序集。脚本不执行安装界面，不创建快捷方式。请勿对陌生可执行文件使用该脚本。
+[成品提取与校验](../packaging/README.md) · [干净机器和首次用户记录表](field-test.md) · [发布前检查](release.md)
 
-```powershell
-npm run package
-powershell.exe -NoProfile -NonInteractive -File tests/verify-package.ps1
-node tests/workflow-window.cjs
-node tests/window.cjs artifacts/OfficeFlow-win-x64/OfficeFlow.exe
-node tests/smoke.cjs artifacts/OfficeFlow-win-x64/resources/app/bin/engine/OfficeFlow.Engine.exe --large
-node tests/control.cjs artifacts/OfficeFlow-win-x64/resources/app/bin/engine/OfficeFlow.Engine.exe
-```
-
-## 仍需验证
-
-尚未在新电脑或完全断网的系统中验收，未实际点击系统安装、创建快捷方式或验证卸载。没有做长时间并发、非中文系统、跨平台、大规模来源多样的敏感办公材料测试。正式用于工作前，请在副本上核验排版、身份、金额、页数和材料归属。
+仍缺独立保留样本、真实业务盲测、不同电脑及系统配置上的离线安装验证、实际用户的第二批复用数据。首批样例的结果不得用作通用 OCR 准确率或生产可用性承诺。

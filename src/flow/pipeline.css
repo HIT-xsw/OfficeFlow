@@ -1,0 +1,65 @@
+.ofw-picker {max-width:180px;min-width:84px}
+.ofw-picker strong {overflow:hidden;text-overflow:ellipsis}
+.ofw-bar>.ofp-create {color:var(--ofw-brand);font-weight:600}
+.ofp-red {color:#b55446;background:#fae9e4}
+.ofp-blue {color:#3569a9;background:#e9f2ff}
+.ofp-amber {color:#956b22;background:#fff1d8}
+.ofp-violet {color:#6a56af;background:#f0ecfc}
+.ofp-card {padding:11px 14px;gap:11px;flex-wrap:wrap;align-content:center;row-gap:3px}
+.ofp-card .ofw-copy {flex:1}
+.ofp-card .ofw-copy span {display:block}
+.ofp-index {font-size:11px;background:#f1f5f1;color:#54685f;border-radius:7px;padding:1px 6px}
+.ofp-condition {display:flex;align-items:center;gap:5px;width:100%;font-size:12px;color:#8f611e;margin-top:2px}
+.ofp-condition span {margin-left:auto}
+.ofp-start {position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:18px;pointer-events:none}
+.ofp-start>span {display:grid;place-items:center;color:var(--ofw-brand);background:#e4f1e9;border-radius:16px;width:54px;height:54px}
+.ofp-start strong {font-size:18px}
+.ofp-start p,.ofp-gallery p,.ofp-gallery footer {color:var(--ofw-muted);font-size:13px;line-height:1.7}
+.ofp-start button {background:#fff;pointer-events:auto;border-color:#cfdcd5;padding:0 13px;height:36px;color:var(--ofw-brand)}
+.ofp-library {width:min(254px,calc(100% - 28px));scrollbar-width:thin}
+.ofp-library>.ofp-find {display:flex;gap:6px;padding:6px;color:var(--ofw-muted);border:1px solid var(--ofw-line);border-radius:7px;margin:1px 3px 4px}
+.ofp-find input,.ofp-find select {border:0;font-size:12px;background:white}
+.ofp-find input {flex:1;width:0}
+.ofp-find select {max-width:80px;cursor:pointer}
+.ofp-fields label {margin-top:14px}
+.ofp-fields label:first-child {margin-top:0}
+.ofp-fields .ofw-fix {margin:12px 0}
+.ofp-ports {display:grid;grid-template-columns:30px 1fr;gap:5px 10px;border-radius:8px;font-size:12px;color:var(--ofw-muted);background:#f5f8f6;padding:9px 11px;margin-top:13px}
+.ofp-ports b {font-weight:500;overflow-wrap:anywhere;color:var(--ofw-ink)}
+.ofp-rule {margin:13px 0 0;border-top:1px solid var(--ofw-line);border-bottom:1px solid var(--ofw-line);padding:11px 0}
+.ofp-rule summary {display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;font-size:13px;color:var(--ofw-brand)}
+.ofp-rule summary:after {content:'+';margin-left:auto;font-size:15px}
+.ofp-rule[open] summary:after {content:'−'}
+.ofp-private {font-size:11px;color:#906532;margin-left:7px}
+.ofp-gallery {padding:0;border:1px solid var(--ofw-line);border-radius:16px;width:min(900px,90vw);max-height:88vh;overflow:auto;box-shadow:0 18px 48px #162d2030;color:var(--ofw-ink);font:inherit}
+.ofp-gallery::backdrop {background:#202d2966}
+.ofp-gallery>section {padding:24px 26px}
+.ofp-gallery header,.ofp-gallery nav,.ofp-gallery h3 {display:flex;align-items:center;gap:9px}
+.ofp-gallery h2 {font-size:19px;margin:0}
+.ofp-gallery header {margin-bottom:8px;color:var(--ofw-brand)}
+.ofp-gallery header button {margin-left:auto}
+.ofp-gallery nav {margin:14px 0}
+.ofp-gallery nav button {padding:0 13px}
+.ofp-gallery nav button[aria-pressed=true] {background:#e5f4ed;color:var(--ofw-brand);font-weight:600}
+.ofp-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:12px}
+.ofp-grid article {display:flex;flex-direction:column;border:1px solid var(--ofw-line);border-radius:12px;padding:15px;gap:7px;font-size:13px}
+.ofp-grid h3 {font-size:15px}
+.ofp-grid article p {font-size:12px}
+.ofp-grid dl {display:grid;grid-template-columns:30px 1fr;gap:5px;margin:4px 0 6px}
+.ofp-grid dt {color:var(--ofw-muted)}
+.ofp-grid dd {margin:0}
+.ofp-grid article button {align-self:flex-start;margin-top:auto;color:var(--ofw-brand);background:var(--ofw-pale);padding:0 10px}
+.ofp-gallery footer {margin-top:16px;font-size:12px}
+@container officeflow (max-width:980px) {
+  .ofw-actions button[aria-label="导出离线模板包"] span,.ofw-origin {display:none}
+  .ofw-actions,.ofw-bar {gap:3px}
+  .ofw-picker {max-width:146px}
+}
+@container officeflow (max-width:820px) {
+  .ofw-actions button:not(.ofw-save) span,.ofw-bar>button span {display:none}
+  .ofw-actions .ofw-save,.ofw-actions .ofw-run {padding:0 8px}
+  .ofw-picker {max-width:110px}
+}
+@container officeflow (max-width:600px) {
+  .ofw-bar {flex-wrap:wrap}
+}

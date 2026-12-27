@@ -12,7 +12,7 @@ const packed=process.argv[2]
  page.on('pageerror',e=>errors.push(e.message))
  page.on('console',e=>{if(e.type()==='error')console.log(e.text().slice(0,160))})
  const shot=async name=>{
-  await page.waitForTimeout(400)
+  await app.evaluate(async({BrowserWindow})=>{await BrowserWindow.getAllWindows()[0].webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})});await page.waitForTimeout(400)
   const data=await app.evaluate(async({BrowserWindow})=>(await BrowserWindow.getAllWindows()[0].webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).resize({width:1200}).toPNG().toString('base64'))
   fs.writeFileSync(p.join(dir,name+'.png'),Buffer.from(data,'base64'))
  }
@@ -70,7 +70,7 @@ const packed=process.argv[2]
  await page.locator('.rail nav button').nth(1).click()
  await shot('tools')
  await page.locator('.search input').fill('水印')
- assert.equal(await page.locator('.tools-grid .tool').count(),2)
+ assert.equal(await page.locator('.tools-grid .tool').count(),3)
  await button('工作台')
  await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].setSize(1020,700))
  await shot('small')

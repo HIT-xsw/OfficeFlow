@@ -31,15 +31,36 @@ try {
     $g.InterpolationMode=[Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
     $g.PixelOffsetMode=[Drawing.Drawing2D.PixelOffsetMode]::HighQuality
     $g.SmoothingMode=[Drawing.Drawing2D.SmoothingMode]::AntiAlias
-    if ([IO.Path]::GetExtension($r.output) -eq '.jpg') { $g.Clear([Drawing.Color]::White) }
+    if ([IO.Path]::GetExtension($r.output) -eq '.jpg') { $g.Clear($(if($o.background -match '^#[0-9a-f]{6}$'){[Drawing.ColorTranslator]::FromHtml($o.background)}else{[Drawing.Color]::White})) }
     $scale=[math]::Max($w/$im.Width,$h/$im.Height)
+    if ($r.action -eq 'photo' -and [double]$o.zoom -ge 1 -and [double]$o.zoom -le 4) {$scale *= [double]$o.zoom}
     $dw=[int]($scale*$im.Width)
     $dh=[int]($scale*$im.Height)
-    $g.DrawImage($im,[int](($w-$dw)/2),[int](($h-$dh)/2),$dw,$dh)
+    $cx=0.5; $cy=0.5
+    if($r.action -eq 'photo'){
+        if($null -ne $o.centerX){$cx=[math]::Min(1.0,[math]::Max(0.0,[double]$o.centerX/100))}
+        if($null -ne $o.centerY){$cy=[math]::Min(1.0,[math]::Max(0.0,[double]$o.centerY/100))}
+    }
+    $g.DrawImage($im,[int](($w-$dw)*$cx),[int](($h-$dh)*$cy),$dw,$dh)
     if ($r.action -eq 'imageWatermark') {
-        if ([string]::IsNullOrWhiteSpace($o.text)) {throw "Empty watermark"}
+        $alpha=if($o.watermarkOpacity){[Math]::Min(0.95, [Math]::Max(0.05,[double]$o.watermarkOpacity/100))}else{0.32}
+        if($r.logo) {
+            $logo=[Drawing.Image]::FromFile($r.logo)
+            try {
+                $matrix=[Drawing.Imaging.ColorMatrix]::new()
+                $matrix.Matrix33=$alpha
+                $style=[Drawing.Imaging.ImageAttributes]::new()
+                $style.SetColorMatrix($matrix)
+                $ratio=[math]::Min($w*0.24/$logo.Width,$h*0.2/$logo.Height)
+                $lw=[int]($logo.Width*$ratio); $lh=[int]($logo.Height*$ratio)
+                $dest=[Drawing.Rectangle]::new([int]($w*0.95-$lw),[int]($h*0.94-$lh),$lw,$lh)
+                $g.DrawImage($logo,$dest,0,0,$logo.Width,$logo.Height,[Drawing.GraphicsUnit]::Pixel,$style)
+                $style.Dispose()
+            } finally { $logo.Dispose() }
+        }
+        if(![string]::IsNullOrWhiteSpace($o.text)){
         $font=[Drawing.Font]::new('Microsoft YaHei',[single][math]::Max(9,[math]::Min($w,$h)/25),[Drawing.GraphicsUnit]::Pixel)
-        $brush=[Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(98,70,72,76))
+        $brush=[Drawing.SolidBrush]::new([Drawing.Color]::FromArgb([int](255*$alpha),70,72,76))
         $size=$g.MeasureString($o.text,$font)
         $g.TranslateTransform($w/2,$h/2)
         $g.RotateTransform(-26)
@@ -51,8 +72,40 @@ try {
         }
         $brush.Dispose()
         $font.Dispose()
+        }
     }
     $g.Dispose()
+    if ($r.action -eq 'photo' -and $o.photoBackground -match '^#[0-9a-f]{6}$') {
+        if ($w*$h -gt 4000000) { throw "Background replacement supports up to four million pixels" }
+        Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Cutout.txt') -Raw)
+        $tol=if($o.tolerance){[Math]::Max(10,[Math]::Min(150,[int]$o.tolerance))}else{55}
+        $points=[Collections.Generic.List[int]]::new()
+        foreach ($p in $o.brush) {
+            $points.Add([int]([double]$p.x*$w));$points.Add([int]([double]$p.y*$h))
+            $points.Add([int]([double]$p.r*$w));$points.Add([int]$p.erase)
+        }
+        [Cutout]::Fill($out,[Drawing.ColorTranslator]::FromHtml($o.photoBackground),$tol,$points.ToArray())
+    }
+    if ($r.action -eq 'photo') { $out.SetResolution(300,300) }
+    if ($r.action -eq 'photo' -and $o.printSheet) {
+        $cols=[int][Math]::Floor(1780/($w+10)); $rows=[int][Math]::Floor(1180/($h+10))
+        if(!$cols -or !$rows -or $cols*$rows -gt 400){ throw 'Invalid print dimensions' }
+        $sheet=[Drawing.Bitmap]::new(1800,1200)
+        $sheet.SetResolution(300,300)
+        $print=[Drawing.Graphics]::FromImage($sheet)
+        $print.Clear([Drawing.Color]::White)
+        for($iy=0;$iy -lt $rows;$iy++){
+            for($ix=0;$ix -lt $cols;$ix++){
+                $sx=[int]((1800-($w+10)*$cols)/2+5+($w+10)*$ix)
+                $sy=[int]((1200-($h+10)*$rows)/2+5+($h+10)*$iy)
+                $print.DrawImageUnscaled($out,$sx,$sy)
+                $print.DrawRectangle([Drawing.Pens]::LightGray,$sx-1,$sy-1,$w+1,$h+1)
+            }
+        }
+        $print.Dispose()
+        $sheet.Save($r.output+'.print.jpg',[Drawing.Imaging.ImageFormat]::Jpeg)
+        $sheet.Dispose()
+    }
     $msg=""
     if ([IO.Path]::GetExtension($r.output) -eq '.png') {
         $out.Save($r.output,[Drawing.Imaging.ImageFormat]::Png)

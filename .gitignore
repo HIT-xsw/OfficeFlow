@@ -1,4 +1,9 @@
 node_modules/
+components/
+release/
+*.userprefs
+.migration/
+*.local
 dist/
 bin/
 obj/

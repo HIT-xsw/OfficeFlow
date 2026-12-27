@@ -5,9 +5,15 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseAppHost>false</UseAppHost>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="*.cs" />
     <Compile Include="../../engine/Workers/Documents/*.cs" />
+    <Compile Include="../../engine/Workers/Presentation/*.cs" />
+    <Compile Include="../../engine/Workers/Slides/SlidePackage.cs" />
+    <Compile Include="../../engine/Progress.cs" />
+    <None Include="../../engine/Workers/Documents/RenderPages.ps1" Link="Workers/Documents/RenderPages.ps1" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="PDFsharp" Version="6.2.4" />
   </ItemGroup>
 </Project>

@@ -24,7 +24,7 @@ internal static class Tools {
     internal static object Run(string action,JsonElement a,string stage){
         var options=a.J("options");var files=a.Inputs();
         if(files.Length==0)throw new ArgumentException("请先选择文件。");
-        if(action=="invoice")return Invoice(files,stage);
+
         var items=new List<object>();
         foreach(var file in files){
             var label=Path.GetFileName(file);var key=(items.Count+1).ToString();
@@ -39,6 +39,8 @@ internal static class Tools {
                         if(ext is not (".jpg" or ".png" or ".jpeg" or ".bmp"))throw new ArgumentException("请选择 JPG、PNG 或 BMP 图片。");
                         path+=action=="photo"||options.S("format")!="png"?".jpg":".png";
                         tip=ProcessImage(action,file,path,options);
+                        if(action=="photo"&&File.Exists(path+".print.jpg"))
+                            items.Add(new{key=key+"-sheet",label=label+" · 6 寸拼版",state="done",reason="按 300 dpi 打印，选择实际大小。",file=Path.GetFileName(path)+".print.jpg"});
                         break;
                     case "replace":
                         if(ext is not (".docx" or ".pptx"))throw new ArgumentException("需要 DOCX 或 PPTX 文档。");
@@ -78,13 +80,13 @@ internal static class Tools {
         }
         return new{items,summary=$"已检查 {files.Length} 个文件，原件保留。"};
     }
-    static string ProcessImage(string action,string source,string output,JsonElement options){
+    internal static string ProcessImage(string action,string source,string output,JsonElement options,string logo=""){
         var script=Path.Combine(AppContext.BaseDirectory,"Workers","Image","Image.ps1");
         var ps=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"WindowsPowerShell","v1.0","powershell.exe")){
             CreateNoWindow=true,UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true,
             StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
         foreach(string arg in new[]{"-NoProfile","-NonInteractive","-File",script})ps.ArgumentList.Add(arg);
-        ps.Environment["OFFICEFLOW_IMAGE"]=JsonSerializer.Serialize(new{source,output,action,options});
+        ps.Environment["OFFICEFLOW_IMAGE"]=JsonSerializer.Serialize(new{source,output,action,options,logo});
         using var proc=Process.Start(ps)!;
         var std=proc.StandardOutput.ReadToEndAsync();var err=proc.StandardError.ReadToEndAsync();
         if(!proc.WaitForExit(45000)){proc.Kill(true);throw new TimeoutException("图片处理超时。");}
@@ -121,46 +123,5 @@ internal static class Tools {
         }
         if(n==0)throw new InvalidDataException("未找到匹配文字，未创建副本。");
         return $"替换 {n} 处，请预览排版";
-    }
-    static object Invoice(string[] files,string stage) {
-        var items=new List<object>();var records=new List<(string name,string no,string amount,string date)>();
-        foreach(var file in files){
-            string name=Path.GetFileName(file);
-            try {
-                string s;
-                if(file.EndsWith(".pdf",StringComparison.OrdinalIgnoreCase)){
-                    using var doc=UglyToad.PdfPig.PdfDocument.Open(file);
-                    s=string.Join(" ",doc.GetPages().Select(p=>p.Text));
-                }else if(file.EndsWith(".xml",StringComparison.OrdinalIgnoreCase)){
-                    var xml=XDocument.Load(file);s=string.Join(" ",xml.Descendants().Where(x=>!x.HasElements).Select(x=>x.Name.LocalName+":"+x.Value));
-                }else if(file.EndsWith(".ofd",StringComparison.OrdinalIgnoreCase)){
-                    using var z=ZipFile.OpenRead(file);
-                    var lines=new List<string>();
-                    foreach(var e in z.Entries.Where(v=>v.FullName.EndsWith(".xml",StringComparison.OrdinalIgnoreCase)&&v.Length<10_000_000).Take(64)){
-                        using var f=e.Open();var d=XDocument.Load(f);
-                        lines.AddRange(d.Descendants().Where(x=>!x.HasElements).Select(x=>x.Name.LocalName=="TextCode"?x.Value:x.Name.LocalName+":"+x.Value));
-                    }
-                    s=string.Join(" ",lines);
-                } else throw new InvalidDataException("请选择 XML、OFD 或文本型 PDF 发票。");
-                s=Regex.Replace(s,@"\s+","");
-                string Get(string pat)=>Regex.Match(s,pat,RegexOptions.IgnoreCase).Groups[1].Value;
-                string no=Get(@"(?:发票号码|发票号|InvoiceNumber|InvoiceNo|DigitalInvoiceNumber)[:：]?([0-9]{20}|[0-9]{8})");
-                string day=Get(@"(?:开票日期|IssueTime|InvoiceDate|IssueDate)[:：]?(\d{4}[年/-]?\d{2}[月/-]?\d{2}日?)");
-                string amount=Get(@"(?:小写[）)]?|TotalTax-includedAmount|TotalTaxIncludedAmount|TotalAmountWithTax|TaxInclusiveTotalAmount)[:：]?[¥￥]?([-]?[0-9,]+\.\d{2})").Replace(",","");
-                records.Add((name,no,amount,day));
-            }catch(Exception ex){items.Add(new{key=name,label=name,state="review",reason=ex.Message,file=""});}
-        }
-        var rows=new List<object?[]>();
-        foreach(var group in records.GroupBy(r=>r.no.Length==20?r.no:"file:"+r.name+Guid.NewGuid())){
-            var v=group.First();decimal total=0;
-            bool ok=v.no.Length==20&&v.date!=""&&group.All(o=>o.amount==v.amount&&o.date==v.date)&&decimal.TryParse(v.amount,System.Globalization.NumberStyles.Number,System.Globalization.CultureInfo.InvariantCulture,out total)&&total>=0;
-            var status=ok?"候选记录，待对照原票":"字段缺失、红字或同票冲突，暂不合计";
-            string sources=string.Join("、",group.Select(x=>x.name));
-            rows.Add([v.no,v.date,ok?(object)total:null,sources,status]);
-            items.Add(new{key=v.no,label=sources,state="review",reason=status,file=""});
-        }
-        string fn="发票候选台账.xlsx";BatchWorkbook.Write(stage,fn,["发票号码","开票日期","价税合计（候选）","来源文件","核对提示"],rows);
-        items.Add(new{key="report",kind="report",label=fn,state="done",reason="仅供核对",file=fn});
-        return new {items,summary="本地提取候选字段，同号数电票合并列示。需逐票核对，不提供验真。"};
     }
 }

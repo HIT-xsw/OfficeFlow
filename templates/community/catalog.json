@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "minimumApp": "1.0.0-rc.1",
+  "templates": [
+    {
+      "id": "notice",
+      "title": "批量通知",
+      "category": "办公场景",
+      "version": 1,
+      "file": "packages/notice.v1.officeflow.zip",
+      "source": "sources/notice.officeflow.json",
+      "input": "一份含姓名和报到地点的名单",
+      "output": "林知夏、陈鸣各生成一份 PDF，方圆缺报到地点。",
+      "steps": [
+        "载入示例",
+        "逐行处理",
+        "查看待核对项"
+      ],
+      "sha256": "001f4d59c3c27bdd819651478b58860a644cbd289cf1dada51dfb8595a02ca5a"
+    },
+    {
+      "id": "archive",
+      "title": "报名归档",
+      "category": "办公场景",
+      "version": 1,
+      "file": "packages/archive.v1.officeflow.zip",
+      "source": "sources/archive.officeflow.json",
+      "input": "报名名单及按编号命名的附件",
+      "output": "张华 001 生成归档包。017 缺照片，026 申请表重复。",
+      "steps": [
+        "载入示例",
+        "逐行处理",
+        "查看待核对项"
+      ],
+      "sha256": "5224c49116ae6bf0c6579f061f28d05b142938f76b04145ba9bd610db1fcd462"
+    },
+    {
+      "id": "monthly",
+      "title": "月报汇总",
+      "category": "办公场景",
+      "version": 1,
+      "file": "packages/monthly.v1.officeflow.zip",
+      "source": "sources/monthly.officeflow.json",
+      "input": "两份月报，包含退款和重复单据",
+      "output": "冲突编号 0008 的两笔待核对，草稿净额 1,280.50 元。",
+      "steps": [
+        "载入示例",
+        "逐行处理",
+        "查看待核对项"
+      ],
+      "sha256": "82f10ffc4c8fccc83aa5adb57fde089bde4089d740fa053b1700e995d6c297f8"
+    },
+    {
+      "id": "scan-packet",
+      "title": "扫描件装订",
+      "category": "图片",
+      "version": 1,
+      "file": "packages/scan-packet.v1.officeflow.zip",
+      "source": "sources/scan-packet.officeflow.json",
+      "input": "多张 JPG 或 PNG 照片",
+      "output": "按文件顺序合成一份 PDF 并加水印。",
+      "steps": [
+        "图片压缩与转换",
+        "图片合成 PDF",
+        "PDF 加水印"
+      ],
+      "sha256": "baa7747170a36e67343b31a74f1ec9beeee8dbcd889beb245afa17b12bd566ec"
+    },
+    {
+      "id": "document-bundle",
+      "title": "文档转 PDF 合订",
+      "category": "文档",
+      "version": 1,
+      "file": "packages/document-bundle.v1.officeflow.zip",
+      "source": "sources/document-bundle.officeflow.json",
+      "input": "多份 Word、Excel 或 PPT 文件",
+      "output": "转换后按顺序合并为一份 PDF。",
+      "steps": [
+        "Office 转 PDF",
+        "合并 PDF"
+      ],
+      "sha256": "efc88e05b86095ee41d1cb8431ab8ba73f652485128ad5adf7fe32112c7da5c6"
+    },
+    {
+      "id": "page-images",
+      "title": "逐页图片打包",
+      "category": "PDF",
+      "version": 1,
+      "file": "packages/page-images.v1.officeflow.zip",
+      "source": "sources/page-images.officeflow.json",
+      "input": "一份或多份 PDF",
+      "output": "将页面转成 PNG 图片并压成一个 ZIP。",
+      "steps": [
+        "PDF 转图片",
+        "文件打包"
+      ],
+      "sha256": "b4507afe54ba1621fcefd1d9e7c23fcd064109d02a267ce3053d95747263ac55"
+    }
+  ]
+}

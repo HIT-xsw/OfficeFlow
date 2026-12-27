@@ -1,4 +1,6 @@
 * text=auto
+*.json text eol=lf
+*.zip binary
 *.png binary
 *.ico binary
 *.ps1 text eol=crlf

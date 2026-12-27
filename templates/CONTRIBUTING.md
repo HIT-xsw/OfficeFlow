@@ -12,7 +12,7 @@
 
 ## 最小投稿内容
 
-每份新增模板放在独立目录，使用简洁的任务名称，例如 `training-by-unit/`。请保留现有三个基准样例。
+源码中的 `templates/community/` 是可独立托管的 GitHub 仓库起点。向该仓库投稿时请按其 README 提交 `sources/` 中的 JSON、`packages/` 中的 ZIP 和 `catalog.json` 中的目录项。以下是与同事线下交接样本资料时可用的文件夹组织方式，请保留现有三个基准样例。
 
 | 文件 | 内容 |
 | --- | --- |
@@ -40,14 +40,16 @@
 
 ## 源码维护者验证
 
-使用 Node.js 24，在项目根目录运行下列命令。脚本直接复用 `src/flow/workflow.ts` 的解析、预设和参数编译逻辑，单独下载模板目录无法运行源码检查。
+使用 Node.js 24，在安装好本地依赖的项目根目录运行下列命令。脚本复用桌面端用于场景和多步流程的解析、编译和打包逻辑。单独的社区模板仓库也可独立运行 `node validate.mjs` 做静态检查。
 
 ```powershell
 node --experimental-strip-types templates/verify.mjs
 node --experimental-strip-types templates/verify.mjs templates/notice/notice.officeflow.json
+node --experimental-strip-types templates/verify.mjs templates/notice/notice.v1.officeflow.zip
+node tests/workflow-model.mjs
 ```
 
-第一条检查三套基准流程能否导入、序列化、再次解析和编译，并做简单 CSV 结构检查。第二条可换成投稿的 JSON 路径，一次可列多个文件。对需要手填参数的版本，脚本仅用虚构占位值测试结构，不会替作者运行该投稿。
+第一条检查三套基准流程与六份社区模板的导入、序列化、再次解析及 CSV 结构。第二、三条可换成投稿的 JSON 或 ZIP 路径，一次可列多个文件。最后一条检查工具参数、格式连线和无效包。脚本不会执行投稿流程。
 
 在已有本地引擎的 Windows x64 源码目录中，可额外执行以下命令。它不启动桌面窗口。
 

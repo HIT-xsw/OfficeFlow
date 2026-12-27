@@ -20,6 +20,13 @@ public static partial class Batches
         }
         string[] headers = [.. names, Extra("来源文件"), Extra("来源行")];
         int count = 0;
+        foreach (var sheet in sheets)
+        {
+            if (!new HashSet<string>(sheet.Columns, Names).SetEquals(sheets[0].Columns))
+                Review(items, "schema:" + sheet.Source, sheet.Source, "列名与首表不同，已按列名并集对齐，缺列留空");
+            if (sheet.Data.Any(row => row.Any(Formula)))
+                Review(items, "formula:" + sheet.Source, sheet.Source, "含公式，合并副本仅保留公式原文，未执行或重算");
+        }
         IEnumerable<object?[]> Rows()
         {
             foreach (var sheet in sheets)
@@ -55,6 +62,8 @@ public static partial class Batches
             .Distinct(Names).Select(h => (name: h, a: oldSheet.Find(h), b: newSheet.Find(h))).ToList();
         var changes = new List<object?[]>();
         int adds = 0, removals = 0, edits = 0, pending = 0, same = 0;
+        if (!new HashSet<string>(oldSheet.Columns, Names).SetEquals(newSheet.Columns))
+            Review(items, $"diff:{pending++}", "列名变化", "原表与新表列名不同，请核对新增和移除的列");
         foreach (var key in left.Select(g => g.Key).Union(right.Select(g => g.Key), Names))
         {
             var a = left[key].ToList();
@@ -86,7 +95,13 @@ public static partial class Batches
                 var v2 = At(b[0].Row, f.b);
                 if (f.a >= 0 && f.b >= 0 && v1 == v2) continue;
                 changed = true;
-                changes.Add([key, f.a < 0 ? "新增列" : f.b < 0 ? "移除列" : "修改", f.name, v1, v2,
+                var kind = f.a < 0 ? "新增列" : f.b < 0 ? "移除列" : "修改";
+                if (Formula(v1) || Formula(v2))
+                {
+                    kind = Formula(v1) && !Formula(v2) ? "公式被替换" : "公式变化";
+                    Review(items, $"diff:{pending++}", key, $"{f.name} {kind}，原表第 {a[0].Line} 行，新表第 {b[0].Line} 行");
+                }
+                changes.Add([key, kind, f.name, v1, v2,
                     oldSheet.Source, a[0].Line, newSheet.Source, b[0].Line]);
             }
             if (changed) edits++; else same++;

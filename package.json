@@ -1,22 +1,25 @@
 {
   "name": "officeflow-desktop",
   "productName": "OfficeFlow",
-  "version": "0.1.0",
+  "version": "1.0.0-rc.1",
   "description": "纸舟 · 本地办公自动化工作台",
   "private": true,
   "main": "desktop/main.cjs",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "node --experimental-strip-types packaging/contracts.mjs && tsc --noEmit && vite build",
     "engine": "dotnet publish engine/OfficeFlow.csproj -c Release -r win-x64 --self-contained true -o bin/engine -p:DisableTransitiveFrameworkReferenceDownloads=true",
     "start": "electron .",
     "test": "node tests/smoke.cjs",
     "test:window": "node tests/window.cjs",
     "test:templates": "node --experimental-strip-types templates/verify.mjs --engine",
+    "components": "node packaging/get-components.cjs",
+    "package:full": "node packaging/notices.cjs && node packaging/portable.cjs --full",
     "package": "node packaging/notices.cjs && node packaging/portable.cjs"
   },
   "dependencies": {
     "@xyflow/react": "^12.8.6",
+    "fflate": "^0.8.4",
     "lucide-react": "^0.562.0",
     "react": "^19.2.3",
     "react-dom": "^19.2.3"

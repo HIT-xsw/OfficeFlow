@@ -25,7 +25,7 @@ public static partial class Vision
         stage = Batches.CheckedPath(stage, true);
         string language = "auto";
         if (args.TryGetProperty("options", out var opts) && opts.ValueKind == JsonValueKind.Object &&
-            opts.TryGetProperty("language", out var lang) && lang.GetString() is "en" or "zh") language = lang.GetString()!;
+            opts.TryGetProperty("language", out var lang) && lang.GetString() is "en" or "zh" or "offline") language = lang.GetString()!;
         var files = args.GetProperty("files").EnumerateArray().Select(f => f.GetString() ?? "").ToArray();
         if (files.Length == 0) throw new InvalidDataException("请选择 PDF、PNG 或 JPG。");
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -40,8 +40,8 @@ public static partial class Vision
             {
                 var path = Batches.CheckedPath(files[i], false);
                 var ext = Path.GetExtension(path).ToLowerInvariant();
-                if (ext is not (".pdf" or ".jpg" or ".jpeg" or ".png") || (action != "ocr" && ext != ".pdf"))
-                    throw new InvalidDataException(action == "ocr" ? "支持 PDF、JPG、PNG。" : "此转换仅接受 PDF。");
+                if (ext is not (".pdf" or ".jpg" or ".jpeg" or ".png" or ".bmp") || (action != "ocr" && ext != ".pdf"))
+                    throw new InvalidDataException(action == "ocr" ? "支持 PDF、JPG、PNG、BMP。" : "此转换仅接受 PDF。");
                 var stem = Path.GetFileNameWithoutExtension(path);
                 var title = stem;
                 for (int n = 2; !names.Add(title); n++) title = $"{stem} ({n})";
@@ -70,6 +70,8 @@ public static partial class Vision
                 var data = pages.Select(BuildRows).ToArray();
                 if (data.All(p => p.Rows.Count == 0))
                     throw new InvalidDataException("未识别到文字，请检查清晰度、方向和系统 OCR 语言。");
+                var rowItems = new List<object>();
+                var pending = ReviewRows(action, opts, path, data, rowItems);
                 string result;
                 switch (action)
                 {
@@ -103,10 +105,12 @@ public static partial class Vision
                 if (conflicts.Count > 0)
                     warnings.Add($"有 {conflicts.Count} 行双读不一致。" + string.Join("；", conflicts.Take(3)));
                 if (data.Any(p => p.Rows.Count == 0)) warnings.Add("部分页面未识别到文字");
-                if (action == "pdfExcel") warnings.Add("按位置推断行列，请对照原始行检查空格、跨页和小计，未自动汇总");
+                if (action == "pdfExcel") warnings.Add("首表供核对。请在“明细候选”表检查跨页和小计，待核金额以文本保留，请核准后再汇总");
                 if (action == "pdfWord") warnings.Add("正文可编辑，阅读顺序和排版需对照原页");
-                var state = ocr.Length > 0 || action == "pdfExcel" || data.Any(p => p.Rows.Count == 0) ? "review" : "done";
-                items.Add(new { key, label, state, reason = string.Join("；", warnings), file = result });
+                var state = (action == "pdfExcel" && rowItems.Count == 0) || data.Any(p => p.Rows.Count == 0) ? "review" : "done";
+                items.Add(new { key, label, kind = "report", state, source = path, reason = string.Join("；", warnings), file = result });
+                items.AddRange(rowItems);
+                reviews += pending;
                 if (state == "review") reviews++;
                 outputs++;
             }
@@ -127,22 +131,45 @@ public static partial class Vision
             ReadTextLayers(path, layers, scan);
         if (layers.Count == 0 || scan.Count > 0)
         {
-            InvokeWindows(path, false, language, scan, raw =>
+            var recognized = new Dictionary<int, Page>();
+            void Recognize(string engine)
             {
-                var page = JsonSerializer.Deserialize<Page>(raw) ?? throw new InvalidDataException("OCR 未返回页面。");
-                if (layers.TryGetValue(page.Number, out var native)) page = Combine(native, page);
-                layers[page.Number] = page;
-            });
+                recognized.Clear();
+                InvokeWindows(path, false, engine, scan, raw =>
+                {
+                    var page = JsonSerializer.Deserialize<Page>(raw) ?? throw new InvalidDataException("OCR 未返回页面。");
+                    if (page.Number < 1 || page.Width <= 0 || page.Height <= 0 || page.Words == null || page.Numbers == null ||
+                        !recognized.TryAdd(page.Number, page) || scan.Count > 0 && !scan.Contains(page.Number))
+                        throw new InvalidDataException("OCR 返回的页面、尺寸或字段异常。");
+                });
+                if (recognized.Count == 0 || scan.Any(n => !recognized.ContainsKey(n)))
+                    throw new InvalidDataException("OCR 遗漏页面，请拆分后重试。");
+            }
+            try { Recognize(language); }
+            catch (Exception e) when (language != "offline" && File.Exists(Script(true)) &&
+                e is InvalidDataException or JsonException or TimeoutException)
+            {
+                try { Recognize("offline"); }
+                catch (Exception fallback) when (fallback is InvalidDataException or JsonException or TimeoutException)
+                {
+                    throw new InvalidDataException(e.Message + " 本地备用引擎也未完成。" + fallback.Message);
+                }
+            }
+            foreach (var (n, page) in recognized)
+                layers[n] = layers.TryGetValue(n, out var native) ? Combine(native, page) : page;
         }
         if (layers.Count == 0 || scan.Any(n => !layers.ContainsKey(n)) || layers.Keys.Max() != layers.Count)
             throw new InvalidDataException("有页面未能读取，请检查源 PDF。");
         return layers.Values.OrderBy(p => p.Number).ToArray();
     }
 
+    private static string Script(bool offline) =>
+        Path.Combine(AppContext.BaseDirectory, "Workers", "Vision", offline ? "OfflineVision.ps1" : "WinVision.ps1");
+
     private static void InvokeWindows(string path, bool png, string language, List<int> pages, Action<string> receive)
     {
-        var script = Path.Combine(AppContext.BaseDirectory, "Workers", "Vision", "WinVision.ps1");
-        if (!File.Exists(script)) throw new InvalidDataException("缺少本地 WinVision.ps1 组件。");
+        var script = Script(!png && language == "offline");
+        if (!File.Exists(script)) throw new InvalidDataException("缺少本地 " + Path.GetFileName(script) + " 组件。");
         var program = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
         var start = new ProcessStartInfo(program)
         {
@@ -151,7 +178,7 @@ public static partial class Vision
             WorkingDirectory = Path.GetDirectoryName(script)!
         };
         foreach (var arg in new[] { "-NoProfile", "-NoLogo", "-NonInteractive", "-File", script,
-            "-InputFile", path, "-Task", png ? "png" : "ocr", "-Language", language }) start.ArgumentList.Add(arg);
+            "-InputFile", path, "-Task", png ? "png" : "ocr", "-Language", png ? "auto" : language }) start.ArgumentList.Add(arg);
         if (pages.Count > 0) { start.ArgumentList.Add("-Pages"); start.ArgumentList.Add(string.Join(",", pages)); }
         using var process = Process.Start(start) ?? throw new InvalidDataException("无法启动 Windows 离线识别。");
         var error = process.StandardError.ReadToEndAsync();
@@ -167,6 +194,8 @@ public static partial class Vision
             var message = error.GetAwaiter().GetResult();
             if (process.ExitCode != 0)
             {
+                if (language == "offline" && message.Contains("OCR_LANGUAGE_UNAVAILABLE"))
+                    throw new InvalidDataException("未启用本地 Tesseract 组件，请在组件管理中导入或下载中文与英文识别包，或切换为自动模式。");
                 if (message.Contains("OCR_LANGUAGE_UNAVAILABLE"))
                     throw new InvalidDataException("未找到可用的 Windows 文字识别语言，请检查系统的中文或英文 OCR 组件。");
                 if (message.Contains("TOO_MANY_PAGES")) throw new InvalidDataException("单次最多处理 500 页，请先拆分。");

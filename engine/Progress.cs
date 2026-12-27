@@ -3,9 +3,13 @@ namespace OfficeFlow;
 
 internal static class Progress {
     static readonly string? Control=Environment.GetEnvironmentVariable("OFFICEFLOW_CONTROL");
+    internal static Action<string,int,int>? OnReport;
     static long last;
     public static void Report(string step,int index,int total){
-        if(string.IsNullOrEmpty(Control))return;
+        if(string.IsNullOrEmpty(Control)){
+            if(index==1||index==total)OnReport?.Invoke(step,index,total);
+            return;
+        }
         bool paused=false;
         while(File.Exists(Control)){
             string value;
@@ -18,7 +22,7 @@ internal static class Progress {
         if(paused||index==1||index==total||Environment.TickCount64-last>=160)Emit(step,index,total);
     }
     static void Emit(string step,int index,int total){
-        last=Environment.TickCount64;
+        last=Environment.TickCount64;OnReport?.Invoke(step,index,total);
         Console.Error.WriteLine("PROGRESS "+JsonSerializer.Serialize(new{step,index,total}));
     }
 }

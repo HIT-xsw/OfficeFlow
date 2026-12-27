@@ -31,23 +31,34 @@ internal static class BatchWorkbook
         writer.Write(xml);
     }
 
-    internal static void Write(string stage, string file, string[] columns, IEnumerable<object?[]> rows)
+    internal sealed record Tab(string Name, string[] Columns, IEnumerable<object?[]> Rows);
+
+    internal static void Write(string stage, string file, string[] columns, IEnumerable<object?[]> rows, params Tab[] extra)
     {
-        if (columns.Length is < 1 or > 16384) throw new InvalidDataException("导出列数超出工作表范围。");
+        Tab[] tabs = [new Tab("数据", columns, rows), .. extra];
+        var overrides = string.Concat(tabs.Select((_, i) => $"""<Override PartName="/xl/worksheets/sheet{i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>"""));
+        var sheets = string.Concat(tabs.Select((tab, i) => $"""<sheet name="{System.Security.SecurityElement.Escape(tab.Name)}" sheetId="{i+1}" r:id="rId{i+1}"/>"""));
+        var links = string.Concat(tabs.Select((_, i) => $"""<Relationship Id="rId{i+1}" Type="{Rel}/worksheet" Target="worksheets/sheet{i+1}.xml"/>"""));
         using var output = new FileStream(Path.Combine(stage, file), FileMode.CreateNew, FileAccess.Write, FileShare.None);
         using var zip = new ZipArchive(output, ZipArchiveMode.Create, false, Utf8);
-        Part(zip, "[Content_Types].xml", """
+        Part(zip, "[Content_Types].xml", $"""
             <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
               <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
               <Default Extension="xml" ContentType="application/xml"/>
               <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
-              <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+              {overrides}
             </Types>
             """);
         Part(zip, "_rels/.rels", $"""<Relationships xmlns="{Pkg}"><Relationship Id="rId1" Type="{Rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>""");
-        Part(zip, "xl/workbook.xml", $"""<workbook xmlns="{Ss}" xmlns:r="{Rel}"><sheets><sheet name="数据" sheetId="1" r:id="rId1"/></sheets></workbook>""");
-        Part(zip, "xl/_rels/workbook.xml.rels", $"""<Relationships xmlns="{Pkg}"><Relationship Id="rId1" Type="{Rel}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>""");
-        using var sheet = NewEntry(zip, "xl/worksheets/sheet1.xml");
+        Part(zip, "xl/workbook.xml", $"""<workbook xmlns="{Ss}" xmlns:r="{Rel}"><sheets>{sheets}</sheets></workbook>""");
+        Part(zip, "xl/_rels/workbook.xml.rels", $"""<Relationships xmlns="{Pkg}">{links}</Relationships>""");
+        for (int i = 0; i < tabs.Length; i++) WriteSheet(zip, i + 1, tabs[i].Columns, tabs[i].Rows);
+    }
+
+    private static void WriteSheet(ZipArchive zip, int number, string[] columns, IEnumerable<object?[]> rows)
+    {
+        if (columns.Length is < 1 or > 16384) throw new InvalidDataException("导出列数超出工作表范围。");
+        using var sheet = NewEntry(zip, $"xl/worksheets/sheet{number}.xml");
         using var xml = XmlWriter.Create(sheet, new XmlWriterSettings { Encoding = Utf8, NewLineHandling = NewLineHandling.Entitize });
         xml.WriteStartElement("worksheet", Ss);
         xml.WriteRaw("""<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>""");

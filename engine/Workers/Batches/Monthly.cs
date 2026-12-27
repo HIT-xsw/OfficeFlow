@@ -18,7 +18,7 @@ public static partial class Batches
     private static readonly Regex MoneyFormat = new(
         @"^[+-]?(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]{1,2})?$", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
     private const decimal SafeAmount = 9_999_999_999_999.99m;
-    private static decimal? Money(string raw)
+    internal static decimal? Money(string raw)
     {
         var s = raw.Trim().Replace('−', '-').Replace('，', ',');
         if (s.Length > 1 && s[0] == '(' && s[^1] == ')') s = "-" + s[1..^1].Trim();

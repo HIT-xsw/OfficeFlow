@@ -1,0 +1,57 @@
+{
+  "format": "officeflow.pipeline",
+  "version": 1,
+  "nodes": [
+    {
+      "id": "n1",
+      "action": "resize",
+      "version": 1,
+      "options": {
+        "width": "",
+        "height": "",
+        "format": "jpg",
+        "quality": "94",
+        "rotate": "0",
+        "background": "#ffffff"
+      }
+    },
+    {
+      "id": "n2",
+      "action": "imagesPdf",
+      "version": 1,
+      "options": {}
+    },
+    {
+      "id": "n3",
+      "action": "pdfWatermark",
+      "version": 1,
+      "options": {
+        "watermarkOpacity": "32"
+      }
+    }
+  ],
+  "links": [
+    [
+      "n1",
+      "n2"
+    ],
+    [
+      "n2",
+      "n3"
+    ]
+  ],
+  "layout": {
+    "n1": {
+      "x": 0,
+      "y": 0
+    },
+    "n2": {
+      "x": 0,
+      "y": 146
+    },
+    "n3": {
+      "x": 0,
+      "y": 292
+    }
+  }
+}

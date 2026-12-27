@@ -125,6 +125,7 @@ public static class DocumentChecks
         Check(rejected[0].GetProperty("state").GetString() == "review" &&
               rejected[0].GetProperty("reason").GetString()!.Contains("活动内容") &&
               !Directory.EnumerateFileSystemEntries(PathOf("拦截")).Any(), "在启动 Office 前拦截伪装宏");
+        ExtraChecks.Verify(dir, template, doc, originalFour, oneImage, Check);
         Console.WriteLine($"通过 {checks} 项文档检查。");
     }
 
