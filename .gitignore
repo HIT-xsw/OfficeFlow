@@ -1,0 +1,13 @@
+node_modules/
+dist/
+bin/
+obj/
+artifacts/
+.vs/
+.serena/
+*.user
+*.log
+.env*
+batch-fixtures-*/
+templates/.verify-*/
+templates/.examples-*/
