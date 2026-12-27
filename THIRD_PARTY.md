@@ -1,10 +1,10 @@
 # 纸舟 OfficeFlow 第三方组件
 
-1.0.0-rc.1 使用的第三方条款各自独立。项目根目录的 LICENSE 是 OfficeFlow 自有代码的许可候选稿，等待权利人确认。下列清单记录已查到的文件和公开来源，供构建与人工复核。
+1.0.0-rc.1 使用的第三方条款各自独立。项目根目录的 LICENSE 适用于 OfficeFlow 自有代码与模板，采用 Apache-2.0。下列清单记录已查到的文件和公开来源，供构建与人工复核。
 
 ## 在发行包中查找
 
-应用根目录的 LICENSE 属于 Electron，LICENSES.chromium.html 是 Chromium 所附公告。其余材料位于 resources/app/dist/licenses 目录。该目录内也有名为 LICENSE 的文件，内容是项目许可候选稿。
+应用根目录的 LICENSE 属于 Electron，LICENSES.chromium.html 是 Chromium 所附公告。其余材料位于 resources/app/dist/licenses 目录。该目录内也有名为 LICENSE 的文件，内容是项目的 Apache-2.0 许可文本。
 
 | 文件 | 用途 |
 |---|---|
@@ -40,7 +40,7 @@
 
 [tesseract.js-core 6.1.2](https://www.npmjs.com/package/tesseract.js-core/v/6.1.2) 标注 Apache-2.0。此处使用 LSTM WebAssembly 构建。依据[对应构建脚本](https://github.com/naptha/tesseract.js-core/blob/3d12e9b2d4e0e9e64bd0793e2c55b2d8f6404884/build.sh)和[子模块快照](https://github.com/naptha/tesseract.js-core/tree/3d12e9b2d4e0e9e64bd0793e2c55b2d8f6404884/third_party)，NOTICE 收录 Tesseract、Leptonica、giflib、libjpeg、libpng、libtiff、libwebp、OpenLibm 和 zlib 的许可或对应文本指引。This software is based in part on the work of the Independent JPEG Group. 未独立重编译 WASM 核对每一个链接对象。
 
-模型来自 [@tesseract.js-data/chi_sim 1.0.0](https://www.npmjs.com/package/@tesseract.js-data/chi_sim/v/1.0.0) 和 [@tesseract.js-data/eng 1.0.0](https://www.npmjs.com/package/@tesseract.js-data/eng/v/1.0.0) 中的 4.0.0_best_int。根据[上游版本说明](https://github.com/naptha/tessdata/blob/gh-pages/README.md)，这是 [Tessdata Best](https://github.com/tesseract-ocr/tessdata_best) 的整数化版本，4.0.0-fast 是另一套数据。两个 npm 清单声明 MIT，署名 Balearica、jeromewu，包内未找到独立的 MIT 文件。[分发仓库许可](https://github.com/naptha/tessdata/blob/gh-pages/LICENSE)及[模型仓库许可](https://github.com/tesseract-ocr/tessdata_best/blob/main/LICENSE)均为 Apache-2.0。NOTICE 分开列出 npm 包声明与数据许可，未将 MIT 元数据套用到模型。发布前请复核上游署名及模型和编译依赖的具体适用范围。
+模型来自 [@tesseract.js-data/chi_sim 1.0.0](https://www.npmjs.com/package/@tesseract.js-data/chi_sim/v/1.0.0) 和 [@tesseract.js-data/eng 1.0.0](https://www.npmjs.com/package/@tesseract.js-data/eng/v/1.0.0) 中的 4.0.0_best_int。根据[上游版本说明](https://github.com/naptha/tessdata/blob/gh-pages/README.md)，这是 [Tessdata Best](https://github.com/tesseract-ocr/tessdata_best) 的整数化版本，4.0.0-fast 是另一套数据。两个 npm 清单声明 MIT，署名 Balearica、jeromewu，包内未找到独立的 MIT 文件。[分发仓库许可](https://github.com/naptha/tessdata/blob/gh-pages/LICENSE)及[模型仓库许可](https://github.com/tesseract-ocr/tessdata_best/blob/main/LICENSE)均为 Apache-2.0。NOTICE 分开列出 npm 包声明与数据许可，未将 MIT 元数据套用到模型。再分发时请保留上游署名并核对模型和编译依赖各自适用的条款。
 
 ### LibreOffice
 

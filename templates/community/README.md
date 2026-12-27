@@ -1,6 +1,8 @@
 # 纸舟 OfficeFlow 社区模板库
 
-这份目录可以作为独立 GitHub 仓库使用。内含可直接导入的 ZIP、可审阅的 JSON、目录清单、离线校验器和 Pull Request 检查配置。ZIP 和多步流程要求纸舟 1.0.0-rc.1 或更高版本。纸舟 0.1.0 只支持下表前三个场景的旧版 JSON，请选择对应的「查看 JSON」链接下载。
+[下载纸舟 Windows 版](https://github.com/HIT-xsw/OfficeFlow/releases/tag/v1.0.0-rc.1) · [主项目](https://github.com/HIT-xsw/OfficeFlow) · [独立模板仓库](https://github.com/HIT-xsw/OfficeFlow-Templates)
+
+内含可直接导入的 ZIP、可审阅的 JSON、目录清单、离线校验器和 Pull Request 检查配置。ZIP 和多步流程要求纸舟 1.0.0-rc.1 或更高版本。纸舟 0.1.0 只支持下表前三个场景的旧版 JSON，请选择对应的「查看 JSON」链接下载。
 
 ## 选择模板
 
@@ -32,7 +34,7 @@
 
 ## 许可
 
-本库使用 [Apache-2.0 候选许可](LICENSE)，公开前需由权利人确认。请勿贡献来源不明的业务数据或模板。
+本库自有工作流、代码和样例使用 [Apache-2.0](LICENSE)。请勿贡献来源不明的业务数据或模板。
 
 ## 维护与验证
 

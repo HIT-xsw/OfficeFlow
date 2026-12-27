@@ -4,14 +4,16 @@
 
 **Windows x64 · 简体中文 · 1.0.0-rc.1 候选版**　[English](README.en.md) · [使用示例](templates/README.md) · [工作流](docs/flows.md) · [本机验收记录](docs/verification.md)
 
+[下载 Windows 版](https://github.com/HIT-xsw/OfficeFlow/releases/tag/v1.0.0-rc.1) · [社区模板库](https://github.com/HIT-xsw/OfficeFlow-Templates) · [SHA-256 校验值](https://github.com/HIT-xsw/OfficeFlow/releases/download/v1.0.0-rc.1/SHA256SUMS.txt) · [报告问题](https://github.com/HIT-xsw/OfficeFlow/issues/new/choose)
+
 ![纸舟工作台，含三种常用任务和八个常用工具](docs/home.png)
 
 ## 选哪个版本
 
 | 使用场景 | 便携版，解压后运行 | 安装版，仅当前用户 |
 | --- | --- | --- |
-| 离线办公、处理扫描件、电脑没有 Office | `OfficeFlow-Full-win-x64.zip` | `OfficeFlow-Full-Setup-win-x64.exe` |
-| 先试用基础工具、已有 Office、以后再加组件 | `OfficeFlow-Lite-win-x64.zip` | `OfficeFlow-Lite-Setup-win-x64.exe` |
+| 离线办公、处理扫描件、电脑没有 Office | [OfficeFlow-Full-win-x64.zip](https://github.com/HIT-xsw/OfficeFlow/releases/download/v1.0.0-rc.1/OfficeFlow-Full-win-x64.zip) | [OfficeFlow-Full-Setup-win-x64.exe](https://github.com/HIT-xsw/OfficeFlow/releases/download/v1.0.0-rc.1/OfficeFlow-Full-Setup-win-x64.exe) |
+| 先试用基础工具、已有 Office、以后再加组件 | [OfficeFlow-Lite-win-x64.zip](https://github.com/HIT-xsw/OfficeFlow/releases/download/v1.0.0-rc.1/OfficeFlow-Lite-win-x64.zip) | [OfficeFlow-Lite-Setup-win-x64.exe](https://github.com/HIT-xsw/OfficeFlow/releases/download/v1.0.0-rc.1/OfficeFlow-Lite-Setup-win-x64.exe) |
 
 完整版约 530 MiB，随附 LibreOffice 转换组件和中英文 OCR。轻量版约 180 MiB，可在「组件与版本」中确认下载或离线导入。两版都能试跑三个内置场景，无需登录。当前候选包未签名，使用前请检查来源和 [SHA-256](packaging/README.md)。源码 ZIP 需要自行构建。
 
@@ -59,4 +61,4 @@ npm start
 
 [工程结构](docs/engineering.md) · [测试与贡献](CONTRIBUTING.md) · [打包](packaging/README.md) · [变更记录](CHANGELOG.md) · [发布检查](docs/release.md)
 
-项目代码采用 [Apache-2.0 候选许可](LICENSE)，公开前由权利人确认。第三方代码、运行时和可选组件分别适用其[各自条款](THIRD_PARTY.md)。
+项目自有代码与模板采用 [Apache-2.0](LICENSE)。第三方代码、运行时和可选组件分别适用其[各自条款](THIRD_PARTY.md)。

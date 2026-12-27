@@ -4,14 +4,16 @@ Prepare individual PDF notices from a roster, organize application files by ID, 
 
 **Windows x64 · Simplified Chinese interface · 1.0.0-rc.1**　[简体中文](README.md) · [Templates](templates/community/README.md) · [Test record](docs/verification.md)
 
+[Download for Windows](https://github.com/HIT-xsw/OfficeFlow/releases/tag/v1.0.0-rc.1) · [Community templates](https://github.com/HIT-xsw/OfficeFlow-Templates) · [SHA-256 checksums](https://github.com/HIT-xsw/OfficeFlow/releases/download/v1.0.0-rc.1/SHA256SUMS.txt) · [Report an issue](https://github.com/HIT-xsw/OfficeFlow/issues/new/choose)
+
 ![Three ready-to-run tasks and frequently used tools](docs/home.png)
 
 ## Choose a build
 
 | Edition | Portable ZIP | Current-user installer |
 | --- | --- | --- |
-| Full, about 530 MiB, includes LibreOffice and Chinese / English OCR | `OfficeFlow-Full-win-x64.zip` | `OfficeFlow-Full-Setup-win-x64.exe` |
-| Lite, about 180 MiB, optional components available separately | `OfficeFlow-Lite-win-x64.zip` | `OfficeFlow-Lite-Setup-win-x64.exe` |
+| Full, about 530 MiB, includes LibreOffice and Chinese / English OCR | [OfficeFlow-Full-win-x64.zip](https://github.com/HIT-xsw/OfficeFlow/releases/download/v1.0.0-rc.1/OfficeFlow-Full-win-x64.zip) | [OfficeFlow-Full-Setup-win-x64.exe](https://github.com/HIT-xsw/OfficeFlow/releases/download/v1.0.0-rc.1/OfficeFlow-Full-Setup-win-x64.exe) |
+| Lite, about 180 MiB, optional components available separately | [OfficeFlow-Lite-win-x64.zip](https://github.com/HIT-xsw/OfficeFlow/releases/download/v1.0.0-rc.1/OfficeFlow-Lite-win-x64.zip) | [OfficeFlow-Lite-Setup-win-x64.exe](https://github.com/HIT-xsw/OfficeFlow/releases/download/v1.0.0-rc.1/OfficeFlow-Lite-Setup-win-x64.exe) |
 
 These release candidates are unsigned. Check the source and SHA-256 digest before use. Extract the entire ZIP into a new writable local directory and run `OfficeFlow.exe`, or install into an empty folder. First use of bundled Office conversion requires additional disk space and time to unpack the component. Source archives require a build.
 
@@ -47,4 +49,4 @@ npm start
 
 [Development](docs/engineering.md) · [Contributing](CONTRIBUTING.md) · [Packaging](packaging/README.md) · [Changelog](CHANGELOG.md)
 
-[Apache-2.0](LICENSE) is the proposed project license, pending confirmation by the rights holder before publication. [Third-party terms](THIRD_PARTY.md) apply separately.
+Original code and templates are available under [Apache-2.0](LICENSE). [Third-party terms](THIRD_PARTY.md) apply separately.
