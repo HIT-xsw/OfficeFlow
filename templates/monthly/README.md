@@ -1,6 +1,6 @@
 # 月报汇总
 
-导入 [monthly.officeflow.json](monthly/monthly.officeflow.json)，点「配置运行」和「载入示例」。两份虚构输入对应[一部月报.csv](一部月报.csv)和[二部月报.csv](二部月报.csv)，金额列使用自动识别。也可以手动同时选中这两张表，在新目录中试跑。
+导入 [monthly.officeflow.json](monthly.officeflow.json)，点「配置运行」和「载入示例」。两份虚构输入对应[一部月报.csv](一部月报.csv)和[二部月报.csv](二部月报.csv)，金额列使用自动识别。也可以手动同时选中这两张表，在新目录中试跑。
 
 | 单据编号 | 金额（元） | 第一轮处理 |
 | --- | ---: | --- |
